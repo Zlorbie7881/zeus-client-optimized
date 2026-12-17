@@ -54,3 +54,4 @@
 /horizon-launcher-setup.exe*
 /horizon-main.zip
 /launcher/target/
+*.exe.lock
