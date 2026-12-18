@@ -118,6 +118,14 @@ impl Launcher {
         if horizon_launcher::native_status::migrate_native_consents(&mut settings) {
             let _ = settings.save();
         }
+        // Migrate legacy Horizon `first_light` default to Zeus Client's forged sapphire default.
+        if settings.theme.as_deref() == Some("first_light")
+            && settings.accent == horizon_launcher::themes::Accent::custom(246.)
+        {
+            settings.theme = None;
+            settings.accent = horizon_launcher::themes::Accent::VIOLET;
+            let _ = settings.save();
+        }
         // Pin the window's chrome (macOS title bar) to the choice before the theme reads
         // `window.appearance()`, so both draw the same look.
         titlebar::apply_appearance(window, settings.appearance);

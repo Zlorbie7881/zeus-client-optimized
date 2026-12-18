@@ -64,9 +64,8 @@ pub fn render(_theme: &Theme, _window: &Window) -> Option<Div> {
 /// Draw the launcher's Linux title bar when the platform uses client-side decorations.
 #[cfg(target_os = "linux")]
 pub fn render(theme: &Theme, window: &Window) -> Option<Div> {
-    use crate::glass::{self, Kind};
     use crate::glass_ui::{color, white};
-    use crate::{blocks, mark};
+    use crate::mark;
     use gpui::{div, prelude::*, px, Decorations, FontWeight, MouseButton};
 
     if matches!(window.window_decorations(), Decorations::Server) {
@@ -110,21 +109,15 @@ pub fn render(theme: &Theme, window: &Window) -> Option<Div> {
         .flex_none()
         .items_center()
         .h(px(36.))
-        .when(theme.glass, |bar| {
-            bar.child(glass::backdrop(Kind::Glass, 0.)).child(
-                div()
-                    .absolute()
-                    .top_0()
-                    .left_0()
-                    .size_full()
-                    .bg(color(0x050814).opacity(0.72)),
-            )
+        .bg(if theme.glass {
+            color(0x05070e)
+        } else {
+            theme.side
         })
-        .when(!theme.glass, |bar| bar.bg(theme.side))
         .text_color(theme.muted)
         .border_b_1()
         .border_color(if theme.glass {
-            color(0x9ec0ff).opacity(0.14)
+            color(0x16213a)
         } else {
             theme.outline
         })
@@ -363,7 +356,6 @@ pub fn apply_appearance(_: &Window, _: Appearance) {}
 #[cfg(target_os = "windows")]
 mod windows {
     use super::*;
-    use crate::glass::{self, Kind};
     use crate::glass_ui::{color, hover_edge, white};
     use crate::{blocks, mark};
     use gpui::{div, prelude::*, px, FontWeight, Hsla, SharedString, Stateful, WindowControlArea};
@@ -532,21 +524,15 @@ mod windows {
                 .when(!window.is_maximized(), |bar| {
                     bar.pt(px(RESIZE_INSET)).px(px(RESIZE_INSET))
                 })
-                .when(theme.glass, |bar| {
-                    bar.child(glass::backdrop(Kind::Glass, 0.)).child(
-                        div()
-                            .absolute()
-                            .top_0()
-                            .left_0()
-                            .size_full()
-                            .bg(color(0x050814).opacity(0.72)),
-                    )
+                .bg(if theme.glass {
+                    color(0x05070e)
+                } else {
+                    theme.side
                 })
-                .when(!theme.glass, |bar| bar.bg(theme.side))
                 .text_color(theme.muted)
                 .border_b_1()
                 .border_color(if theme.glass {
-                    color(0x9ec0ff).opacity(0.14)
+                    color(0x16213a)
                 } else {
                     theme.outline
                 })

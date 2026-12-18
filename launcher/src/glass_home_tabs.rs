@@ -10,9 +10,10 @@ use horizon_theme::glass::ink;
 const BODY: f32 = 340.;
 
 impl Launcher {
-    /// The tabbed panel: the strip, then the open tab.
+    /// Zeus architectural underline workbench tabs under Home's Olympus Launch Dashboard.
     pub(super) fn glass_home_tabs(&mut self, cx: &mut Context<Self>) -> Div {
         let t = self.theme;
+        let soft = self.look.accent_soft;
         let tabs: Vec<_> = self
             .home_tab_list(cx)
             .into_iter()
@@ -24,8 +25,7 @@ impl Launcher {
             .find(|tab| *tab == self.home_tab)
             .unwrap_or(HomeTab::Mods);
         // Icons beside the names only where every tab still has the room for both.
-        let icons = self.window_width >= crate::glass_home::SIDE_BY_SIDE + 160.;
-        let active = tabs.iter().position(|(tab, _)| *tab == open).unwrap_or(0);
+        let icons = self.window_width >= crate::glass_home::SIDE_BY_SIDE + 120.;
         let items: Vec<_> = tabs
             .into_iter()
             .map(|(tab, count)| {
@@ -40,51 +40,71 @@ impl Launcher {
                     HomeTab::Console => (tr("Log"), "computer-terminal-01"),
                 };
                 let on = tab == open;
-                let ink_of = white(if on { ink::FULL } else { ink::BODY });
-                ui::pill_tab(format!("home-tab-{tab:?}"), on, 38., &t)
-                    // Each grows from its own width, so long names keep their room.
-                    .flex_auto()
-                    .min_w_0()
-                    .px(px(8.))
-                    .text_size(px(14.))
-                    .line_height(px(20.))
-                    .children(icons.then(|| ui::icon(icon, 16., ink_of).relative()))
-                    .child(
-                        div()
-                            .relative()
-                            .min_w_0()
-                            .whitespace_nowrap()
-                            .overflow_hidden()
-                            .text_ellipsis()
-                            .child(name),
-                    )
-                    .children(count.filter(|n| *n > 0).map(|n| {
-                        div()
-                            .relative()
-                            .flex_none()
-                            .text_color(white(ink::DIM))
-                            .child(n.to_string())
-                    }))
-                    .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
-                        this.home_tab = tab;
-                        cx.notify();
-                    }))
+                let ink_of = if on {
+                    ui::color(soft)
+                } else {
+                    white(ink::BODY)
+                };
+                keyboard(
+                    div()
+                        .id(SharedString::from(format!("home-tab-{tab:?}")))
+                        .relative()
+                        .flex()
+                        .flex_none()
+                        .items_center()
+                        .gap(px(7.))
+                        .h(px(44.))
+                        .px(px(12.))
+                        .cursor_pointer()
+                        .font_family(horizon_theme::glass::FONT)
+                        .text_size(px(13.5))
+                        .font_weight(if on {
+                            FontWeight::SEMIBOLD
+                        } else {
+                            FontWeight::MEDIUM
+                        })
+                        .text_color(white(if on { ink::FULL } else { ink::BODY }))
+                        .when(!on, |d| {
+                            d.hover(|s| s.text_color(white(ink::FULL)).bg(white(0.03)))
+                        })
+                        .children(icons.then(|| ui::icon(icon, 15., ink_of).relative()))
+                        .child(div().relative().whitespace_nowrap().child(name))
+                        .children(count.filter(|n| *n > 0).map(|n| {
+                            ui::tabular(div())
+                                .relative()
+                                .flex_none()
+                                .px(px(6.))
+                                .py(px(1.))
+                                .rounded(px(4.))
+                                .bg(ui::color(0x121c36))
+                                .text_size(px(11.5))
+                                .text_color(if on {
+                                    ui::color(soft)
+                                } else {
+                                    white(ink::DIM)
+                                })
+                                .child(n.to_string())
+                        }))
+                        .when(on, |d| {
+                            d.child(
+                                div()
+                                    .absolute()
+                                    .bottom_0()
+                                    .left(px(8.))
+                                    .right(px(8.))
+                                    .h(px(2.))
+                                    .bg(ui::color(soft)),
+                            )
+                        })
+                        .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
+                            this.home_tab = tab;
+                            cx.notify();
+                        })),
+                    &t,
+                )
             })
             .collect();
-        let row = div()
-            .flex()
-            .items_center()
-            .w_full()
-            .min_w_0()
-            .gap(px(2.))
-            .px(px(8.))
-            .pt(px(8.))
-            .pb(px(4.))
-            .child(crate::glass::measure(self.home_strip.clone()));
-        let strip = ui::pill_strip("home-tabs", active, 38., 8., row, items).w_full();
         let body: Option<AnyElement> = match open {
-            // The glass look has no Overview: its pieces live in their own tabs, Versions has the
-            // patch notes, and what Play needs sits above the tabs.
             HomeTab::Overview => None,
             HomeTab::Mods => Some(self.glass_instance_mods(cx).into_any_element()),
             HomeTab::Worlds => self.glass_worlds(cx).map(IntoElement::into_any_element),
@@ -106,36 +126,34 @@ impl Launcher {
         };
         div()
             .relative()
-            // `mt-12` under the head, of which Home's own gap gives 28.
-            .mt(px(20.))
+            .mt(px(16.))
             .overflow_hidden()
             .rounded(px(horizon_theme::glass::radius::PANEL))
+            .bg(ui::color(0x0a0f1d))
             .border_1()
-            .border_color(ui::color(0x9ec0ff).opacity(0.14))
-            .child(crate::glass::tabbed(self.home_strip.clone()))
+            .border_color(ui::color(0x1b294a))
             .child(
                 div()
-                    .relative()
                     .flex()
+                    .flex_wrap()
+                    .items_center()
                     .w_full()
                     .min_w_0()
-                    .overflow_hidden()
+                    .gap(px(4.))
+                    .px(px(12.))
+                    .bg(ui::color(0x070b16))
                     .border_b_1()
-                    .border_color(ui::color(0x9ec0ff).opacity(0.10))
-                    .child(strip),
+                    .border_color(ui::color(0x18243f))
+                    .children(items),
             )
             .child(
-                div().relative().p(px(8.)).child(
-                    div()
-                        .flex()
-                        .flex_col()
-                        .gap(px(12.))
-                        .min_h(px(BODY))
-                        .px(px(4.))
-                        .pt(px(8.))
-                        .pb(px(4.))
-                        .children(body),
-                ),
+                div()
+                    .flex()
+                    .flex_col()
+                    .gap(px(12.))
+                    .min_h(px(BODY))
+                    .p(px(16.))
+                    .children(body),
             )
     }
 }

@@ -45,114 +45,234 @@ pub(super) enum HomeMenu {
 }
 
 impl Launcher {
-    /// The head: what Home shows above its tabs. `tag`: the Horizon version it plays (empty for a
-    /// Java instance); `prepared`: whether that version's files are ready.
+    /// The head: Zeus Client's 2-column Olympus Launch Dashboard above its architectural tabs.
+    /// `tag`: the Zeus Client version it plays (empty for a Java instance); `prepared`: whether that
+    /// version's files are ready.
     pub(super) fn glass_home_head(
         &mut self,
         tag: &str,
         prepared: bool,
         cx: &mut Context<Self>,
     ) -> Div {
-        let java = self.selected_instance().and_then(|i| i.java.clone());
-        // The invite code stays on the actions' row at every width (unlike the mockup's
-        // `xl:flex-row`, which moves it under them): on the right, 340 wide from 1280 px; under
-        // that it takes what is left, and the puzzle (the Mods tab below does the same) gives
-        // way to it.
-        let wide = self.window_width >= WIDE;
-        let mods = ui::big_icon("home-mods", "puzzle", &self.theme)
-            .tooltip(ui::tip(tr("Mods in this instance")))
-            .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
-                this.home_tab = home_tabs::HomeTab::Mods;
-                cx.notify();
-            }));
-        // Instance settings: the sheet down the right side.
-        let settings = |this: &mut Self, cx: &mut Context<Self>| {
-            let instance = this.selected_instance().cloned()?;
-            // Memory is set only for Java instances.
-            let tip = match instance.java {
+        let t = self.theme;
+        let accent = self.look.accent;
+        let soft = self.look.accent_soft;
+        let instance = self.selected_instance().cloned();
+        let java = instance.as_ref().and_then(|i| i.java.clone());
+        let side_by_side = self.window_width >= SIDE_BY_SIDE;
+
+        let edition_badge = if java.is_some() {
+            "JAVA EDITION"
+        } else {
+            "ZEUS EDITION"
+        };
+
+        let (ver_label, ver_outdated) = match &instance {
+            Some(inst) => match self.minecraft_chip(inst) {
+                Some((label, outdated)) => (label, outdated.is_some()),
+                None => (self.sheet_version(inst), false),
+            },
+            None => (
+                if tag.is_empty() {
+                    "Latest".to_string()
+                } else {
+                    tag.to_string()
+                },
+                false,
+            ),
+        };
+
+        let ver_click_inst = instance.clone();
+        let version_tile = {
+            let mut tile = div()
+                .id("home-tile-version")
+                .flex()
+                .flex_col()
+                .flex_1()
+                .min_w_0()
+                .gap(px(4.))
+                .px(px(14.))
+                .py(px(10.))
+                .rounded(px(radius::ROW))
+                .bg(ui::color(0x070b15))
+                .border_1()
+                .border_color(if ver_outdated {
+                    ui::warn().opacity(0.65)
+                } else {
+                    ui::color(0x1b294a)
+                })
+                .hover(|s| {
+                    s.bg(ui::color(0x0d1428))
+                        .border_color(ui::color(soft).opacity(0.5))
+                })
+                .cursor_pointer()
+                .child(
+                    ui::text(10., FontWeight::SEMIBOLD, 1.)
+                        .text_color(ui::color(0x6b82b0))
+                        .child("VERSION"),
+                )
+                .child(
+                    ui::text(13.5, FontWeight::SEMIBOLD, ink::FULL)
+                        .truncate()
+                        .child(ver_label),
+                );
+            if let Some(inst) = ver_click_inst {
+                tile = tile.on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
+                    this.open_instance_sheet(inst.clone(), glass_sheet::SheetTab::Installation);
+                    cx.notify();
+                }));
+            }
+            keyboard(tile, &t)
+        };
+
+        let mods_count = self
+            .has_mods_tab()
+            .then(|| self.instance_mods_count(cx))
+            .flatten();
+        let mods_value = match mods_count {
+            Some(n) => format!("{n}"),
+            None => "0".to_string(),
+        };
+        let mods_tile = keyboard(
+            div()
+                .id("home-tile-mods")
+                .flex()
+                .flex_col()
+                .flex_1()
+                .min_w_0()
+                .gap(px(4.))
+                .px(px(14.))
+                .py(px(10.))
+                .rounded(px(radius::ROW))
+                .bg(ui::color(0x070b15))
+                .border_1()
+                .border_color(ui::color(0x1b294a))
+                .hover(|s| {
+                    s.bg(ui::color(0x0d1428))
+                        .border_color(ui::color(soft).opacity(0.5))
+                })
+                .cursor_pointer()
+                .child(
+                    ui::text(10., FontWeight::SEMIBOLD, 1.)
+                        .text_color(ui::color(0x6b82b0))
+                        .child("MODS"),
+                )
+                .child(
+                    ui::tabular(ui::text(13.5, FontWeight::SEMIBOLD, ink::FULL))
+                        .truncate()
+                        .child(mods_value),
+                )
+                .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
+                    this.home_tab = home_tabs::HomeTab::Mods;
+                    cx.notify();
+                })),
+            &t,
+        );
+
+        let (status_tone, status_label) = match self.selected_game_state() {
+            SelectedGameState::SelectedRunning { .. } => (ui::Tone::Live, tr("Running")),
+            SelectedGameState::SelectedStarting => (ui::Tone::Busy, tr("Starting")),
+            _ if prepared || java.is_some() => (ui::Tone::Live, tr("Ready")),
+            _ => (ui::Tone::Off, "Not prepared"),
+        };
+        let status_tile = div()
+            .flex()
+            .flex_col()
+            .flex_1()
+            .min_w_0()
+            .gap(px(4.))
+            .px(px(14.))
+            .py(px(10.))
+            .rounded(px(radius::ROW))
+            .bg(ui::color(0x070b15))
+            .border_1()
+            .border_color(ui::color(0x1b294a))
+            .child(
+                ui::text(10., FontWeight::SEMIBOLD, 1.)
+                    .text_color(ui::color(0x6b82b0))
+                    .child("STATUS"),
+            )
+            .child(
+                div()
+                    .flex()
+                    .items_center()
+                    .gap(px(7.))
+                    .child(ui::dot(status_tone))
+                    .child(
+                        ui::text(13.5, FontWeight::SEMIBOLD, ink::FULL)
+                            .truncate()
+                            .child(status_label),
+                    ),
+            );
+
+        let edit_btn = instance.as_ref().map(|inst| {
+            let inst = inst.clone();
+            let tip = match inst.java {
                 Some(_) => "Edit this instance: its name, version, memory and more",
                 None => "Edit this instance: its name, icon, version and more",
             };
-            Some(
-                ui::big_icon("home-settings", "pencil-edit-02", &this.theme)
-                    .tooltip(ui::tip(tr(tip)))
-                    .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
-                        this.open_instance_sheet(instance.clone(), glass_sheet::SheetTab::General);
-                        cx.notify();
-                    })),
-            )
-        };
-        let actions = if wide {
-            div()
-                .mt(px(16.))
-                .flex()
-                // One line, unlike the mockup's `flex-wrap`: at 1280 px the folder's ⋯ would wrap the
-                // row away from under the pointer, which hides it again.
-                .items_center()
-                .gap(px(10.))
-                .child(self.play_group(tag, prepared || java.is_some(), cx))
-                .children(self.version_chip(cx))
-                .children(Some(mods))
-                .children(self.folder_group(java.is_none(), cx))
-                .children(settings(self, cx))
-                .child(div().flex_1().min_w(px(22.)))
-                .child(self.glass_join_friend(tag, true, cx))
-        } else {
-            div()
-                .mt(px(16.))
-                .flex()
-                .flex_col()
-                .gap(px(12.))
-                .child(
-                    div()
-                        .flex()
-                        .items_center()
-                        .gap(px(10.))
-                        .child(self.play_group(tag, prepared || java.is_some(), cx))
-                        .children(self.version_chip(cx))
-                        .children(self.folder_group(java.is_none(), cx))
-                        .children(settings(self, cx)),
-                )
-                .child(self.glass_join_friend(tag, false, cx))
-        };
-        let edition_tag = if java.is_some() {
-            "Java Edition"
-        } else {
-            "Zeus Edition"
-        };
-        let kicker = div()
+            ui::big_icon("home-settings", "pencil-edit-02", &self.theme)
+                .tooltip(ui::tip(tr(tip)))
+                .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
+                    this.open_instance_sheet(inst.clone(), glass_sheet::SheetTab::General);
+                    cx.notify();
+                }))
+        });
+
+        let launch_row = div()
             .flex()
+            .flex_wrap()
             .items_center()
-            .gap(px(8.))
-            .child(self.horizon_mark(16.))
-            .child(
-                ui::text(11.5, FontWeight::SEMIBOLD, 1.)
-                    .text_color(ui::color(self.look.accent_soft))
-                    .child("ZEUS CLIENT"),
-            )
-            .child(ui::text(11.5, FontWeight::NORMAL, ink::DIM).child("·"))
-            .child(ui::text(11.5, FontWeight::MEDIUM, ink::QUIET).child(edition_tag));
-        let hero_card = crate::glass::plate(radius::PANEL)
+            .gap(px(10.))
+            .child(self.play_group(tag, prepared || java.is_some(), cx))
+            .children(self.folder_group(java.is_none(), cx))
+            .children(edit_btn);
+
+        let spotlight_card = div()
+            .flex()
+            .flex_col()
+            .flex_1()
+            .min_w_0()
+            .rounded(px(radius::PANEL))
             .overflow_hidden()
+            .bg(ui::grad(135., ui::color(0x0c1326), ui::color(0x090e1c)))
             .border_1()
-            .border_color(ui::color(0x9ec0ff).opacity(0.18))
+            .border_color(ui::color(0x233764))
             .child(
                 div()
-                    .relative()
                     .w_full()
                     .h(px(2.))
-                    .bg(ui::grad(90., ui::color(self.look.accent), ui::color(0xa8c8ff))),
+                    .bg(ui::grad(90., ui::color(accent), ui::color(0x9ec4ff))),
             )
             .child(
                 div()
-                    .relative()
                     .flex()
                     .flex_col()
+                    .gap(px(16.))
                     .min_w_0()
-                    .px(px(24.))
-                    .pt(px(18.))
-                    .pb(px(20.))
-                    .child(kicker)
+                    .p(px(22.))
+                    .child(
+                        div()
+                            .flex()
+                            .items_center()
+                            .gap(px(8.))
+                            .child(
+                                div()
+                                    .px(px(8.))
+                                    .py(px(3.))
+                                    .rounded(px(4.))
+                                    .bg(ui::color(accent).opacity(0.18))
+                                    .border_1()
+                                    .border_color(ui::color(soft).opacity(0.35))
+                                    .child(
+                                        ui::text(10.5, FontWeight::SEMIBOLD, 1.)
+                                            .text_color(ui::color(soft))
+                                            .child(edition_badge),
+                                    ),
+                            )
+                            .child(div().flex_1())
+                            .children(self.whats_new_link(cx)),
+                    )
                     .child(motion::enter(
                         ElementId::named_usize("home-title", self.switches),
                         1,
@@ -165,23 +285,146 @@ impl Launcher {
                     ))
                     .child(
                         div()
-                            .h(px(1.))
-                            .w_full()
-                            .mt(px(18.))
-                            .bg(ui::color(0x9ec0ff).opacity(0.12)),
+                            .flex()
+                            .flex_wrap()
+                            .gap(px(10.))
+                            .child(version_tile)
+                            .child(mods_tile)
+                            .child(status_tile),
                     )
                     .child(motion::enter(
                         ElementId::named_usize("home-actions", self.switches),
                         3,
-                        actions,
+                        launch_row,
                     )),
             );
+
+        let quick_btn = |id: &'static str, icon: &'static str, label: &'static str| {
+            keyboard(
+                div()
+                    .id(id)
+                    .flex()
+                    .flex_1()
+                    .min_w_0()
+                    .items_center()
+                    .gap(px(8.))
+                    .h(px(38.))
+                    .px(px(10.))
+                    .rounded(px(radius::ROW))
+                    .bg(ui::color(0x0f162a))
+                    .border_1()
+                    .border_color(ui::color(0x1e2e52))
+                    .hover(|s| {
+                        s.bg(ui::color(0x14203d))
+                            .border_color(ui::color(soft).opacity(0.45))
+                    })
+                    .cursor_pointer()
+                    .child(ui::icon(icon, 15., ui::color(soft)))
+                    .child(
+                        ui::text(12.5, FontWeight::MEDIUM, ink::STRONG)
+                            .truncate()
+                            .child(label),
+                    ),
+                &t,
+            )
+        };
+
+        let quick_grid = div()
+            .flex()
+            .flex_col()
+            .gap(px(8.))
+            .child(
+                div()
+                    .flex()
+                    .gap(px(8.))
+                    .child(
+                        quick_btn("home-quick-new", "plus-sign", "Add Instance").on_click(
+                            cx.listener(|this, _: &ClickEvent, _, cx| {
+                                this.open_instance_dialog(None);
+                                cx.notify();
+                            }),
+                        ),
+                    )
+                    .child(
+                        quick_btn("home-quick-mods", "puzzle", "Browse Mods").on_click(
+                            cx.listener(|this, _: &ClickEvent, _, cx| {
+                                this.go(Page::Mods);
+                                cx.notify();
+                            }),
+                        ),
+                    ),
+            )
+            .child(
+                div()
+                    .flex()
+                    .gap(px(8.))
+                    .child(
+                        quick_btn("home-quick-versions", "download-04", "Versions").on_click(
+                            cx.listener(|this, _: &ClickEvent, _, cx| {
+                                this.go(Page::Versions);
+                                cx.notify();
+                            }),
+                        ),
+                    )
+                    .child(
+                        quick_btn("home-quick-settings", "sliders-horizontal", "Settings")
+                            .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
+                                this.go(Page::Settings);
+                                cx.notify();
+                            })),
+                    ),
+            );
+
+        let connect_card = div()
+            .flex()
+            .flex_col()
+            .gap(px(16.))
+            .when(side_by_side, |d| d.flex_none().w(px(310.)))
+            .when(!side_by_side, |d| d.w_full())
+            .rounded(px(radius::PANEL))
+            .bg(ui::color(0x0a0f1d))
+            .border_1()
+            .border_color(ui::color(0x1b294a))
+            .p(px(20.))
+            .child(
+                div()
+                    .flex()
+                    .flex_col()
+                    .gap(px(10.))
+                    .child(
+                        ui::text(10.5, FontWeight::SEMIBOLD, 1.)
+                            .text_color(ui::color(soft))
+                            .child("JOIN A FRIEND"),
+                    )
+                    .child(self.glass_join_friend(tag, false, cx)),
+            )
+            .child(div().h(px(1.)).w_full().bg(ui::color(0x18243f)))
+            .child(
+                div()
+                    .flex()
+                    .flex_col()
+                    .gap(px(10.))
+                    .child(
+                        ui::text(10.5, FontWeight::SEMIBOLD, 1.)
+                            .text_color(ui::color(0x6b82b0))
+                            .child("QUICK ACTIONS"),
+                    )
+                    .child(quick_grid),
+            );
+
+        let deck = div()
+            .flex()
+            .when(!side_by_side, |d| d.flex_col())
+            .gap(px(16.))
+            .min_w_0()
+            .child(spotlight_card)
+            .child(connect_card);
+
         div()
             .flex()
             .flex_col()
             .min_w_0()
-            .pt(px(14.))
-            .child(hero_card)
+            .child(deck)
             .children(self.prepare_notice(cx).map(|notice| notice.mt(px(12.))))
             .children(
                 self.client_error
@@ -190,10 +433,84 @@ impl Launcher {
             )
     }
 
-    /// The edition switch over the rail, in the top bar where Horizon's mark was: Horizon's mark
-    /// and the grass block on a segmented control whose lit pill slides to the selected
-    /// instance's edition. An instance's edition is chosen when it is made, so the other side
-    /// goes to an instance of that edition ([`Self::switch_edition`]).
+    /// Compact labeled Zeus / Java Edition toggle for the workspace context bar.
+    pub(super) fn zeus_edition_toggle(&mut self, cx: &mut Context<Self>) -> Div {
+        let java = self.selected_instance().is_some_and(|i| i.java.is_some());
+        let soft = self.look.accent_soft;
+        let accent = self.look.accent;
+        let zeus_mark = self.horizon_mark(15.);
+        let grass_mark = match self.grass_mark(15.) {
+            Some(image) => gpui::img(image)
+                .flex_none()
+                .size(px(15.))
+                .rounded(px(3.))
+                .into_any_element(),
+            None => div().into_any_element(),
+        };
+        let mut bar = div()
+            .flex()
+            .flex_none()
+            .items_center()
+            .gap(px(2.))
+            .p(px(3.))
+            .rounded(px(radius::ROW))
+            .bg(ui::color(0x0b101f))
+            .border_1()
+            .border_color(ui::color(0x1a2744));
+        for (i, (label, tip_key, mark)) in [
+            ("Zeus", "Zeus Client: your Zeus Client instances", zeus_mark),
+            ("Java", "Java Edition: your Java instances", grass_mark),
+        ]
+        .into_iter()
+        .enumerate()
+        {
+            let on = (i == 1) == java;
+            let btn = div()
+                .id(SharedString::from(format!("edition-switch-{i}")))
+                .flex()
+                .flex_none()
+                .items_center()
+                .gap(px(6.))
+                .h(px(26.))
+                .px(px(10.))
+                .rounded(px(radius::CONTROL))
+                .border_1()
+                .border_color(if on {
+                    ui::color(soft).opacity(0.45)
+                } else {
+                    gpui::transparent_black()
+                })
+                .when(on, |d| d.bg(ui::color(accent).opacity(0.22)))
+                .when(!on, |d| {
+                    d.opacity(0.65)
+                        .cursor_pointer()
+                        .hover(|s| s.opacity(1.).bg(white(fill::ROW_HOVER)))
+                        .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
+                            this.switch_edition(i == 1, cx);
+                            this.go(Page::Play);
+                            cx.notify();
+                        }))
+                })
+                .tooltip(ui::tip(tr(tip_key)))
+                .child(mark)
+                .child(
+                    ui::text(
+                        12.,
+                        if on {
+                            FontWeight::SEMIBOLD
+                        } else {
+                            FontWeight::MEDIUM
+                        },
+                        if on { ink::FULL } else { ink::BODY },
+                    )
+                    .child(label),
+                );
+            bar = bar.child(crate::keyboard(btn, &self.theme));
+        }
+        bar
+    }
+
+    #[allow(dead_code)]
     pub(super) fn edition_switch(&mut self, cx: &mut Context<Self>) -> Stateful<Div> {
         const ID: &str = "edition-switch";
         let java = self.selected_instance().is_some_and(|i| i.java.is_some());
@@ -306,48 +623,49 @@ impl Launcher {
             FontWeight::SEMIBOLD,
         );
         let whats_new = self.whats_new_link(cx);
+        let _ = whats_new;
         div()
-            .mt(px(8.))
             .flex()
             .items_center()
-            .gap(px(16.))
+            .gap(px(14.))
             .min_w_0()
             .child(keyboard(
                 div()
                     .id("home-instance-icon")
+                    .flex()
+                    .flex_none()
+                    .items_center()
+                    .justify_center()
+                    .size(px(62.))
+                    .rounded(px(radius::PANEL))
+                    .bg(ui::color(0x070b15))
+                    .border_1()
+                    .border_color(ui::color(0x233764))
                     .cursor_pointer()
                     .hover(|s| s.opacity(0.85))
                     .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
                         this.open_instance_sheet(edit.clone(), glass_sheet::SheetTab::General);
                         cx.notify();
                     }))
-                    .child(self.glass_instance_icon(&instance, 56.)),
+                    .child(self.glass_instance_icon(&instance, 52.)),
                 &self.theme,
             ))
             .child(
                 div()
                     .id("home-title")
                     .relative()
+                    .flex_1()
                     .min_w_0()
                     .truncate()
                     .font_family(horizon_theme::glass::DISPLAY_FONT)
                     .font_weight(FontWeight::SEMIBOLD)
-                    .text_size(px(44.))
-                    .line_height(px(48.))
+                    .text_size(px(34.))
+                    .line_height(px(38.))
                     .text_color(white(ink::FULL))
                     // A long name is cut at the header's width: the whole of it on hover.
                     .when(cut, |d| d.tooltip(ui::tip(instance.name.clone())))
                     .child(ui::room(&self.rooms, "home-title".into()))
                     .child(instance.name),
-            )
-            .child(div().flex_1())
-            .child(
-                div()
-                    .flex()
-                    .flex_none()
-                    .items_center()
-                    .gap(px(8.))
-                    .children(whats_new),
             )
     }
 
@@ -381,69 +699,19 @@ impl Launcher {
             },
             (None, None) => String::new(),
         };
-        let link = |id: &'static str, label: String| {
-            div()
-                .id(id)
-                .cursor_pointer()
-                .hover(|s| s.text_color(white(ink::FULL)))
-                .child(label)
-        };
-        let playing = self.playing.map(|count| {
-            let label = format!(
-                "· {}",
-                trf("{count} playing now", &[("count", &thousands(count))])
-            );
-            let url = telemetry::stats_url(&self.links.website);
-            link("playing-now", label).on_click(move |_: &ClickEvent, _, cx| {
-                if let Some(url) = &url {
-                    cx.open_url(url);
-                }
-            })
-        });
-        // The top-bar SMP pill already shows the live count when an official server is configured.
-        let official = self
-            .official_smp_address()
-            .is_none()
-            .then_some(self.official_players)
-            .flatten()
-            .map(|count| {
-                link(
-                    "official-players",
-                    format!(
-                        "· {}",
-                        trf(
-                            "{count} on the official SMP",
-                            &[("count", &thousands(count))]
-                        )
-                    ),
-                )
-                .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
-                    this.go(Page::Servers);
-                    cx.notify();
-                }))
-            });
-        // A local unsigned developer base is said as such, with its trust warning.
+        let _ = (cx, &self.links);
+        // Clean personal playtime line without Horizon's SMP telemetry clutter.
         let developer = self
             .selected_instance()
             .and_then(|i| self.version_of(i))
             .and_then(|tag| {
                 horizon_launcher::developer_install::instance_status(tag, backend::is_prepared(tag))
             });
-        // A soft dark scrim keeps the line readable over the brightest sky (a low sun, snow).
-        ui::tabular(ui::text(15., FontWeight::NORMAL, ink::STRONG))
-            .mt(px(10.))
-            .ml(px(-10.))
-            .px(px(10.))
-            .py(px(6.))
-            .rounded(px(radius::CONTROL))
-            .bg(gpui::black().opacity(0.28))
-            .self_start()
+        ui::tabular(ui::text(14., FontWeight::NORMAL, ink::BODY))
             .flex()
             .flex_wrap()
-            .gap(px(4.))
+            .gap(px(6.))
             .child(line)
-            .children(playing)
-            .children(official)
             .children(developer.map(|status| div().w_full().text_color(ui::warn()).child(status)))
     }
 
@@ -1118,6 +1386,7 @@ impl Launcher {
     /// and, unless it is the newest build, the day its build came out), else "Latest version",
     /// "Nov 11 update" or "26.3 · Fabric 0.17". When pinned to an outdated Minecraft version, styles
     /// the button with a clear warning accent and an `Outdated` badge so players never forget.
+    #[allow(dead_code)]
     fn version_chip(&self, cx: &mut Context<Self>) -> Option<Stateful<Div>> {
         let instance = self.selected_instance()?.clone();
         let (label, outdated_chip) = match self.minecraft_chip(&instance) {
@@ -1459,7 +1728,7 @@ impl Launcher {
         div()
             .relative()
             .when(wide, |d| d.flex_none().w(px(wide_w)))
-            .when(!wide, |d| d.w(px(wide_w)).max_w_full())
+            .when(!wide, |d| d.w_full())
             .h(px(TALL))
             .child(field)
             .child(
@@ -1523,6 +1792,7 @@ fn friend_code_padding_right(join_label: &str) -> f32 {
 /// the one played last; among never played ones, the first listed.
 /// One of the two buttons at the hero title's right: 40 px glass with an 18 px icon and its
 /// label, the icons in one stroke and ink so the pair reads as one.
+#[allow(dead_code)]
 fn hero_button(id: &'static str, icon: &'static str, label: SharedString) -> Stateful<Div> {
     let id = SharedString::from(id);
     let group = SharedString::from(format!("{id}-group"));

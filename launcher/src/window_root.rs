@@ -4,7 +4,7 @@
 //! whole launcher again on every sky frame. As siblings, a sky frame draws the sky and this thin
 //! root; the launcher is drawn from its last frame (GPUI Fast retains views).
 use crate::{rain, scene, sky, Launcher};
-use gpui::{div, prelude::*, Context, Entity, Hsla, IntoElement, Render, Window};
+use gpui::{div, linear_color_stop, linear_gradient, prelude::*, rgb, Context, Entity, Hsla, IntoElement, Render, Window};
 
 /// What is behind the launcher, as its last frame asked for.
 #[derive(Clone, Copy, PartialEq)]
@@ -20,8 +20,11 @@ pub struct Back {
 
 pub struct Backdrop {
     back: Option<Back>,
+    #[allow(dead_code)]
     scene: Entity<scene::Scene>,
+    #[allow(dead_code)]
     sky: Entity<sky::SkyView>,
+    #[allow(dead_code)]
     rain: Entity<rain::Rain>,
 }
 
@@ -50,27 +53,57 @@ impl Backdrop {
 
 impl Render for Backdrop {
     fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
-        let mut back = div().absolute().top_0().left_0().size_full();
+        let mut back = div()
+            .absolute()
+            .top_0()
+            .left_0()
+            .size_full()
+            .bg(rgb(0x060912));
         let Some(b) = self.back else {
             return back;
         };
-        back = back.bg(b.side);
-        back = if b.sunset {
-            back.child(self.scene.clone())
-        } else {
-            back.child(self.sky.clone())
-        };
-        back.when(b.rains, |d| d.child(self.rain.clone()))
-            .when(b.dim, |d| {
-                d.child(
-                    div()
-                        .absolute()
-                        .top_0()
-                        .left_0()
-                        .size_full()
-                        .bg(gpui::black().opacity(0.38)),
-                )
-            })
+        back = back
+            .child(
+                div()
+                    .absolute()
+                    .top_0()
+                    .left_0()
+                    .w_full()
+                    .h(gpui::relative(0.65))
+                    .bg(linear_gradient(
+                        180.,
+                        linear_color_stop(rgb(0x0e1b3d).opacity(0.58), 0.),
+                        linear_color_stop(gpui::transparent_black(), 1.),
+                    )),
+            )
+            .child(
+                div()
+                    .absolute()
+                    .top_0()
+                    .right_0()
+                    .w(gpui::relative(0.7))
+                    .h(gpui::relative(0.55))
+                    .bg(linear_gradient(
+                        145.,
+                        linear_color_stop(rgb(0x21408a).opacity(0.24), 0.),
+                        linear_color_stop(gpui::transparent_black(), 1.),
+                    )),
+            )
+            .child(
+                div()
+                    .absolute()
+                    .bottom_0()
+                    .left_0()
+                    .w_full()
+                    .h(gpui::relative(0.4))
+                    .bg(linear_gradient(
+                        0.,
+                        linear_color_stop(rgb(0x03050a).opacity(0.85), 0.),
+                        linear_color_stop(gpui::transparent_black(), 1.),
+                    )),
+            );
+        let _ = b;
+        back
     }
 }
 

@@ -466,6 +466,19 @@ fn build_dark_full_image(
 }
 
 fn paint(bounds: Bounds<Pixels>, kind: Kind, corners: Corners<Pixels>, window: &mut Window) {
+    let light = PIECES.with_borrow(|p| p.light);
+    if !light {
+        let (fill_hex, border_hex) = match kind {
+            Kind::Glass => (0x0b101e, 0x1b294a),
+            Kind::Float => (0x0f162a, 0x283e70),
+        };
+        let quad = gpui::fill(bounds, rgb(fill_hex))
+            .corner_radii(corners)
+            .border_widths(px(1.))
+            .border_color(rgb(border_hex));
+        window.paint_quad(quad);
+        return;
+    }
     // Solid plates need no backdrop (an OLED theme draws none): a plain quad.
     let plain = PIECES.with_borrow(|p| p.solid().then(|| (solid_fill(p, kind), p.edge, p.light)));
     if let Some((colour, edge, light)) = plain {

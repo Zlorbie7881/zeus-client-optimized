@@ -154,14 +154,11 @@ impl Render for Launcher {
             }
             self.backdrop.update(cx, |b, cx| b.set(pushed.back, cx));
         }
-        // Dark: the glass frame over the scene; Light keeps the night one over the dawn.
+        // Zeus Command Center shell: fixed full-height left sidebar + right context bar + page.
         let (topbar, sidebar) = if t.glass {
             (
-                self.glass_topbar(window, cx),
-                self.glass_rail(window, cx)
-                    .ml(px(frame::MARGIN))
-                    .mb(px(frame::MARGIN))
-                    .into_any_element(),
+                self.zeus_context_bar(cx),
+                self.zeus_sidebar(window, cx).into_any_element(),
             )
         } else {
             (self.topbar(cx), self.sidebar(window, cx).into_any_element())
@@ -199,10 +196,11 @@ impl Render for Launcher {
                             .w_full()
                             .min_w_0()
                             .px(px(theme::PAGE_GUTTER))
-                            // The glass look's page heads hold their
-                            // own 40 px above the title.
-                            .pt(px(if self.page == Page::Play || t.glass {
+                            // Top spacing inside scrollable workspace under context bar / topbar.
+                            .pt(px(if self.page == Page::Play && !t.glass {
                                 0.
+                            } else if t.glass {
+                                20.
                             } else {
                                 28.
                             }))
@@ -212,8 +210,7 @@ impl Render for Launcher {
                 &t,
             )
             .flex_1()
-            .min_h_0()
-            .when(t.glass, |d| d.mt(px(crate::glass::CONTENT_INSET)));
+            .min_h_0();
         let mut root = div()
             .id("root")
             .track_focus(&self.root_focus)
@@ -288,44 +285,15 @@ impl Render for Launcher {
             .overflow_hidden()
             // First, so it takes a wheel notch before any scroll area does.
             .child(glide::wheel())
-            .child(if t.glass {
+            .child(div().relative().flex().size_full().child(sidebar).child(
                 div()
-                    .relative()
                     .flex()
                     .flex_col()
-                    .size_full()
+                    .flex_1()
+                    .min_w_0()
                     .child(topbar)
-                    // The page keeps the collapsed rail's room; the rail opens over it, so the
-                    // page never moves or squeezes when the pointer reaches for an instance.
-                    .child(
-                        div()
-                            .relative()
-                            .flex()
-                            .flex_1()
-                            .min_h_0()
-                            .child(div().flex_none().w(px(frame::MARGIN + frame::RAIL)))
-                            .child(div().flex().flex_col().flex_1().min_w_0().child(page))
-                            .child(
-                                div()
-                                    .absolute()
-                                    .top_0()
-                                    .bottom_0()
-                                    .left_0()
-                                    .flex()
-                                    .child(sidebar),
-                            ),
-                    )
-            } else {
-                div().relative().flex().size_full().child(sidebar).child(
-                    div()
-                        .flex()
-                        .flex_col()
-                        .flex_1()
-                        .min_w_0()
-                        .child(topbar)
-                        .child(page),
-                )
-            });
+                    .child(page),
+            ));
         root = root.children(row_menu);
         if self.page == Page::Servers {
             if let Some(dialog) = self.create_dialog(cx) {

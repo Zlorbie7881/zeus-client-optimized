@@ -45,6 +45,8 @@ pub const MARGIN: f32 = 14.;
 /// The rail's width at rest (icons) and open (icons and names), while the pointer is on it.
 pub const RAIL: f32 = 80.;
 pub const RAIL_OPEN: f32 = 248.;
+/// Zeus Command Center's fixed left sidebar width.
+pub const ZEUS_SIDEBAR: f32 = 252.;
 /// What drifting particles (Taiga's snow, Hypr Neon's streaks, leaves, petals) keep clear of in a
 /// window of `w` by `h`: the title and top bars, the rail, and the text. Home's hero text sits in
 /// the left column and its tabs below it, so the sky drifts through the top right between them;
@@ -452,6 +454,7 @@ impl Launcher {
     /// pointer is on it (or one of its menus is open). It opens over the page, which keeps the
     /// collapsed rail's room, so the page never moves or squeezes under the pointer. Its foot keeps the launcher's update, Sculk's card, Discord,
     /// the project's links, Settings and the version.
+    #[allow(dead_code)]
     pub(super) fn glass_rail(
         &mut self,
         window: &mut Window,
@@ -1025,6 +1028,7 @@ impl Launcher {
     /// The glass top bar, across the window above the rail and the page: the edition switch over
     /// the rail, the pages, then search (the palette), the last native build's log and the player.
     /// Launcher settings live in the rail.
+    #[allow(dead_code)]
     pub(super) fn glass_topbar(&mut self, window: &mut Window, cx: &mut Context<Self>) -> Div {
         let t = self.theme;
         let has_smp = self.official_smp_address().is_some();
@@ -1377,7 +1381,7 @@ impl Launcher {
             ),
         ));
         Some(deferred(
-            div().absolute().top(px(52.)).right_0().child(menu),
+            div().absolute().bottom(px(56.)).left_0().child(menu),
         ))
     }
 
@@ -1534,5 +1538,543 @@ impl Launcher {
                 .with_priority(1)
                 .into_any_element(),
         )
+    }
+
+    /// Zeus Client fixed full-height left command sidebar: full Zeus branding header, vertical
+    /// navigation, always-expanded profiles & servers list, Settings, and bottom account dock.
+    pub(super) fn zeus_sidebar(
+        &mut self,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Stateful<Div> {
+        let t = self.theme;
+        let soft = self.look.accent_soft;
+        let accent = self.look.accent;
+        self.load_packs();
+
+        let header = div()
+            .flex()
+            .flex_col()
+            .flex_none()
+            .items_center()
+            .gap(px(8.))
+            .py(px(14.))
+            .px(px(14.))
+            .bg(ui::color(0x050811))
+            .border_b_1()
+            .border_color(ui::color(0x16213a))
+            .child(crate::widgets::full_logo(58., true))
+            .child(
+                div()
+                    .flex()
+                    .items_center()
+                    .gap(px(6.))
+                    .px(px(8.))
+                    .py(px(2.))
+                    .rounded(px(4.))
+                    .bg(ui::color(0x0b1224))
+                    .border_1()
+                    .border_color(ui::color(0x1c2b4f))
+                    .child(ui::dot(Tone::Accent(soft)))
+                    .child(
+                        ui::tabular(ui::text(10.5, FontWeight::SEMIBOLD, 1.))
+                            .text_color(ui::color(0x88a5de))
+                            .child(format!("ZEUS v{}", backend::VERSION)),
+                    ),
+            );
+
+        let nav_button = |id: SharedString, icon: &'static str, name: SharedString, active: bool| {
+            keyboard(
+                track_hover(
+                    div()
+                        .id(id.clone())
+                        .relative()
+                        .flex()
+                        .flex_none()
+                        .items_center()
+                        .gap(px(10.))
+                        .w_full()
+                        .h(px(36.))
+                        .px(px(12.))
+                        .rounded(px(radius::CONTROL))
+                        .border_1()
+                        .border_color(if active {
+                            ui::color(soft).opacity(0.35)
+                        } else {
+                            gpui::transparent_black()
+                        })
+                        .when(active, |d| {
+                            d.bg(ui::color(accent).opacity(0.16)).child(
+                                div()
+                                    .absolute()
+                                    .left(px(1.))
+                                    .top(px(7.))
+                                    .bottom(px(7.))
+                                    .w(px(3.))
+                                    .rounded(px(2.))
+                                    .bg(ui::color(soft)),
+                            )
+                        })
+                        .cursor_pointer()
+                        .child(ui::hover_edge(&id, radius::CONTROL, fill::ROW_HOVER, true))
+                        .child(
+                            ui::icon(
+                                icon,
+                                17.,
+                                if active {
+                                    ui::color(soft)
+                                } else {
+                                    white(ink::SOFT)
+                                },
+                            )
+                            .relative(),
+                        )
+                        .child(
+                            ui::text(
+                                13.5,
+                                if active {
+                                    FontWeight::SEMIBOLD
+                                } else {
+                                    FontWeight::MEDIUM
+                                },
+                                if active { ink::FULL } else { ink::STRONG },
+                            )
+                            .relative()
+                            .whitespace_nowrap()
+                            .child(name),
+                        ),
+                    id,
+                ),
+                &t,
+            )
+        };
+
+        let mut nav = div()
+            .flex()
+            .flex_col()
+            .flex_none()
+            .gap(px(3.))
+            .px(px(12.))
+            .pt(px(12.))
+            .pb(px(10.))
+            .border_b_1()
+            .border_color(ui::color(0x16213a))
+            .child(
+                ui::text(10.5, FontWeight::SEMIBOLD, 1.)
+                    .text_color(ui::color(0x6b82b0))
+                    .px(px(6.))
+                    .pb(px(4.))
+                    .child("NAVIGATION"),
+            );
+        for (page, label, _) in Page::in_top_bar(self.wardrobe_shown()) {
+            let icon = match page {
+                Page::Play => "dashboard-square-01",
+                Page::Mods => "puzzle",
+                Page::Servers => "computer-terminal-01",
+                Page::Wardrobe => "user",
+                Page::Shop => "sparkles",
+                Page::Versions => "download-04",
+                Page::Settings => "sliders-horizontal",
+            };
+            nav = nav.child(
+                nav_button(
+                    format!("nav-{label}").into(),
+                    icon,
+                    tr(label).into(),
+                    self.page == page,
+                )
+                .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
+                    this.go(page);
+                    cx.notify();
+                })),
+            );
+        }
+
+        let add_btn = keyboard(
+            track_hover(
+                div()
+                    .id("add-instance")
+                    .relative()
+                    .flex()
+                    .flex_none()
+                    .items_center()
+                    .justify_center()
+                    .size(px(26.))
+                    .rounded(px(radius::CONTROL))
+                    .bg(ui::color(accent).opacity(0.16))
+                    .border_1()
+                    .border_color(ui::color(accent).opacity(0.5))
+                    .hover(|s| {
+                        s.bg(ui::color(accent).opacity(0.28))
+                            .border_color(ui::color(soft).opacity(0.75))
+                    })
+                    .cursor_pointer()
+                    .child(ui::icon("plus-sign", 14., ui::color(soft)))
+                    .tooltip(ui::tip(tr("Add instance")))
+                    .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
+                        this.open_instance_dialog(None);
+                        cx.notify();
+                    })),
+                "add-instance".into(),
+            ),
+            &t,
+        );
+
+        let mut list = div()
+            .id("side-list")
+            .flex()
+            .flex_col()
+            .flex_1()
+            .min_h_0()
+            .px(px(12.))
+            .py(px(6.))
+            .overflow_y_scroll()
+            .track_scroll(&self.rail.list)
+            .children(self.glass_instances(true, 1., cx));
+
+        let servers: Vec<_> = self
+            .servers
+            .sidebar_list()
+            .map(<[_]>::to_vec)
+            .unwrap_or_else(|| self.side_servers.clone());
+        if !servers.is_empty() {
+            list = list.child(
+                div()
+                    .pt(px(12.))
+                    .pb(px(4.))
+                    .px(px(6.))
+                    .child(
+                        ui::text(10.5, FontWeight::SEMIBOLD, 1.)
+                            .text_color(ui::color(0x6b82b0))
+                            .child("SERVERS"),
+                    ),
+            );
+        }
+        let mut server_rows = div().flex().flex_col().gap(px(2.));
+        for e in &servers {
+            let up = self.servers.is_up(&e.dir);
+            let shown = self.page == Page::Servers && self.servers.open.as_ref() == Some(&e.dir);
+            let dir = e.dir.clone();
+            server_rows = server_rows.child(
+                ui::row(format!("side-server-{}", e.dir.display()), shown, 8., &t)
+                    .child(
+                        div()
+                            .relative()
+                            .flex()
+                            .flex_none()
+                            .items_center()
+                            .justify_center()
+                            .size(px(34.))
+                            .rounded(px(radius::CONTROL))
+                            .bg(white(fill::BUTTON))
+                            .child(ui::icon("computer-terminal-01", 16., white(ink::STRONG))),
+                    )
+                    .child(ui::row_text(
+                        e.name.clone(),
+                        if up {
+                            (Tone::Live, tr("Running").into())
+                        } else {
+                            (Tone::Off, tr("Stopped").into())
+                        },
+                    ))
+                    .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
+                        this.open_server(dir.clone());
+                        this.go(Page::Servers);
+                        cx.notify();
+                    })),
+            );
+        }
+        list = list.child(server_rows);
+
+        let profiles_section = div()
+            .flex()
+            .flex_col()
+            .flex_1()
+            .min_h_0()
+            .pt(px(10.))
+            .child(
+                div()
+                    .flex()
+                    .flex_none()
+                    .items_center()
+                    .justify_between()
+                    .px(px(18.))
+                    .pb(px(4.))
+                    .child(
+                        ui::text(10.5, FontWeight::SEMIBOLD, 1.)
+                            .text_color(ui::color(0x6b82b0))
+                            .child("PROFILES"),
+                    )
+                    .child(add_btn),
+            )
+            .child(list);
+
+        let updating = match self.self_update {
+            SelfUpdate::Downloading(..) | SelfUpdate::Ready(_) => true,
+            SelfUpdate::Stuck(_) => !self.self_update_hidden,
+            _ => false,
+        };
+        let settings_btn = nav_button(
+            "rail-settings".into(),
+            "sliders-horizontal",
+            tr("Settings").into(),
+            self.page == Page::Settings,
+        )
+        .child(
+            div()
+                .ml_auto()
+                .when(!updating, |d| d.invisible())
+                .child(ui::dot(Tone::Accent(soft))),
+        )
+        .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
+            this.go(Page::Settings);
+            cx.notify();
+        }));
+
+        let (name, how) = self.who_plays();
+        let face = self.accounts.selected().map(|a| a.uuid.clone());
+        let open = self.account_menu;
+        let account_card = keyboard(
+            div()
+                .id("account")
+                .relative()
+                .flex()
+                .items_center()
+                .gap(px(10.))
+                .w_full()
+                .h(px(46.))
+                .px(px(10.))
+                .rounded(px(radius::ROW))
+                .bg(ui::color(if open { 0x131d38 } else { 0x0c1222 }))
+                .border_1()
+                .border_color(ui::color(if open { 0x355091 } else { 0x1c2b4f }))
+                .hover(|s| s.bg(ui::color(0x111a31)))
+                .cursor_pointer()
+                .child(
+                    div().size(px(28.)).rounded(px(6.)).overflow_hidden().child(
+                        self.profile_heads
+                            .draw(face.as_deref(), 28., self.scale, &t),
+                    ),
+                )
+                .child(
+                    div()
+                        .flex()
+                        .flex_col()
+                        .flex_1()
+                        .min_w_0()
+                        .child(
+                            ui::text(13.5, FontWeight::SEMIBOLD, ink::FULL)
+                                .line_height(px(16.))
+                                .truncate()
+                                .child(name),
+                        )
+                        .child(
+                            ui::text(11.5, FontWeight::NORMAL, ink::QUIET)
+                                .line_height(px(14.))
+                                .truncate()
+                                .child(how),
+                        ),
+                )
+                .child(
+                    ui::icon("arrow-down-01", 15., white(ink::FAINT))
+                        .with_transformation(gpui::Transformation::rotate(gpui::radians(
+                            if open { 0. } else { std::f32::consts::PI },
+                        ))),
+                )
+                .on_click(cx.listener(|this, event: &ClickEvent, _, cx| {
+                    if this.closed_by_this_press(event) {
+                        return;
+                    }
+                    this.account_menu = !this.account_menu;
+                    if this.account_menu {
+                        this.accounts = Accounts::load();
+                        this.load_profile_heads();
+                    }
+                    cx.notify();
+                })),
+            &t,
+        );
+        let account_dock = div()
+            .relative()
+            .child(account_card)
+            .children(self.glass_account_menu(cx));
+
+        let sign_in = self.accounts.selected().is_none().then(|| {
+            keyboard(
+                div()
+                    .id("topbar-sign-in")
+                    .relative()
+                    .flex()
+                    .items_center()
+                    .justify_center()
+                    .gap(px(8.))
+                    .w_full()
+                    .h(px(36.))
+                    .px(px(10.))
+                    .rounded(px(radius::CONTROL))
+                    .bg(ui::color(accent).opacity(0.18))
+                    .border_1()
+                    .border_color(ui::color(soft).opacity(0.4))
+                    .hover(|s| s.bg(ui::color(accent).opacity(0.28)))
+                    .cursor_pointer()
+                    .child(microsoft::logo(15.))
+                    .child(
+                        ui::text(13., FontWeight::SEMIBOLD, ink::FULL)
+                            .truncate()
+                            .child(tr("Sign in with Microsoft")),
+                    )
+                    .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
+                        this.start_sign_in();
+                        cx.notify();
+                    })),
+                &t,
+            )
+        });
+
+        let footer = div()
+            .flex()
+            .flex_col()
+            .flex_none()
+            .gap(px(8.))
+            .p(px(12.))
+            .bg(ui::color(0x050811))
+            .border_t_1()
+            .border_color(ui::color(0x16213a))
+            .children(self.rail_update_card(soft, cx))
+            .child(settings_btn)
+            .children(sign_in)
+            .child(account_dock);
+
+        let _ = window;
+        div()
+            .id("rail")
+            .flex()
+            .flex_col()
+            .flex_none()
+            .w(px(ZEUS_SIDEBAR))
+            .h_full()
+            .bg(ui::color(0x070a13))
+            .border_r_1()
+            .border_color(ui::color(0x18243f))
+            .occlude()
+            .child(header)
+            .child(nav)
+            .child(profiles_section)
+            .child(footer)
+    }
+
+    /// Slim context bar across the right workspace: current section title, Zeus/Java edition
+    /// switcher, status pills, and command palette trigger.
+    pub(super) fn zeus_context_bar(&mut self, cx: &mut Context<Self>) -> Div {
+        let t = self.theme;
+        let soft = self.look.accent_soft;
+        let compact = self.window_width < crate::glass_home::COMPACT;
+        let page_title = match self.page {
+            Page::Play => "HOME",
+            Page::Mods => "MODS",
+            Page::Servers => "SERVERS",
+            Page::Wardrobe => "WARDROBE",
+            Page::Shop => "SHOP",
+            Page::Versions => "VERSIONS",
+            Page::Settings => "SETTINGS",
+        };
+        let sid = SharedString::from("topbar-search");
+        let key: &str = if cfg!(target_os = "macos") {
+            "⌘K"
+        } else {
+            tr("Ctrl K")
+        };
+        let search = keyboard(
+            track_hover(
+                div()
+                    .id(sid.clone())
+                    .relative()
+                    .flex()
+                    .flex_none()
+                    .items_center()
+                    .gap(px(10.))
+                    .h(px(34.))
+                    .w(px(if compact { 36. } else { 236. }))
+                    .when(compact, |d| d.justify_center())
+                    .when(!compact, |d| d.px(px(12.)))
+                    .rounded(px(radius::CONTROL))
+                    .bg(ui::color(0x0b101f))
+                    .border_1()
+                    .border_color(ui::color(0x1a2744))
+                    .cursor_pointer()
+                    .child(ui::hover_edge(&sid, radius::CONTROL, fill::HOVER, true))
+                    .child(ui::icon("search-01", 15., white(ink::QUIET)).relative())
+                    .when(!compact, |d| {
+                        d.child(
+                            ui::text(13., FontWeight::NORMAL, ink::QUIET)
+                                .relative()
+                                .flex_1()
+                                .min_w_0()
+                                .truncate()
+                                .child(tr("Search…")),
+                        )
+                        .child(
+                            ui::text(11., FontWeight::MEDIUM, ink::DIM)
+                                .relative()
+                                .flex()
+                                .flex_none()
+                                .items_center()
+                                .h(px(19.))
+                                .px(px(6.))
+                                .rounded(px(4.))
+                                .bg(ui::color(0x070a13))
+                                .border_1()
+                                .border_color(ui::color(0x1e2c4e))
+                                .child(key.to_string()),
+                        )
+                    })
+                    .when(compact, |d| d.tooltip(ui::tip(tr("Search…"))))
+                    .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
+                        this.palette_toggle(window, cx);
+                        cx.notify();
+                    })),
+                sid,
+            ),
+            &t,
+        );
+        let smp_pill = self.glass_smp_topbar_pill(cx);
+        div()
+            .flex()
+            .flex_none()
+            .items_center()
+            .gap(px(14.))
+            .h(px(52.))
+            .px(px(theme::PAGE_GUTTER))
+            .bg(ui::color(0x070b15))
+            .border_b_1()
+            .border_color(ui::color(0x16213a))
+            .child(
+                div()
+                    .flex()
+                    .flex_none()
+                    .items_center()
+                    .gap(px(8.))
+                    .child(ui::dot(Tone::Accent(soft)))
+                    .child(
+                        div()
+                            .font_family(horizon_theme::glass::DISPLAY_FONT)
+                            .text_size(px(13.))
+                            .font_weight(FontWeight::BOLD)
+                            .text_color(white(ink::FULL))
+                            .child(page_title),
+                    ),
+            )
+            .child(self.zeus_edition_toggle(cx))
+            .children(self.toast_in_topbar())
+            .child(
+                div()
+                    .ml_auto()
+                    .flex()
+                    .flex_none()
+                    .items_center()
+                    .gap(px(10.))
+                    .children(smp_pill)
+                    .child(search),
+            )
     }
 }
