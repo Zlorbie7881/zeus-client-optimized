@@ -64,7 +64,7 @@ pub fn render(_theme: &Theme, _window: &Window) -> Option<Div> {
 /// Draw the launcher's Linux title bar when the platform uses client-side decorations.
 #[cfg(target_os = "linux")]
 pub fn render(theme: &Theme, window: &Window) -> Option<Div> {
-    use crate::glass_ui::{color, white};
+    use crate::glass_ui::{color, grad, white};
     use crate::mark;
     use gpui::{div, prelude::*, px, Decorations, FontWeight, MouseButton};
 
@@ -83,12 +83,18 @@ pub fn render(theme: &Theme, window: &Window) -> Option<Div> {
         .gap(px(9.))
         .px(px(12.))
         .on_mouse_down(MouseButton::Left, |_, window, _| window.start_window_move())
-        .child(mark(18., theme))
         .child(
             div()
-                .size(px(4.))
+                .flex()
+                .flex_none()
+                .items_center()
+                .justify_center()
+                .size(px(24.))
                 .rounded_full()
-                .bg(color(theme.look.accent_soft)),
+                .bg(color(0x0c1428))
+                .border_1()
+                .border_color(color(0x9ec0ff).opacity(0.25))
+                .child(mark(18., theme)),
         )
         .child(
             div()
@@ -101,6 +107,19 @@ pub fn render(theme: &Theme, window: &Window) -> Option<Div> {
                     theme.ink
                 })
                 .child("ZEUS CLIENT"),
+        )
+        .child(
+            div()
+                .px(px(6.))
+                .py(px(1.))
+                .rounded(px(4.))
+                .bg(color(theme.look.accent).opacity(0.16))
+                .border_1()
+                .border_color(color(theme.look.accent_soft).opacity(0.32))
+                .text_size(px(9.5))
+                .font_weight(FontWeight::SEMIBOLD)
+                .text_color(color(theme.look.accent_soft))
+                .child("OPTIMIZED"),
         );
 
     let mut bar = div()
@@ -109,15 +128,14 @@ pub fn render(theme: &Theme, window: &Window) -> Option<Div> {
         .flex_none()
         .items_center()
         .h(px(36.))
-        .bg(if theme.glass {
-            color(0x05070e)
-        } else {
-            theme.side
+        .when(theme.glass, |bar| {
+            bar.bg(grad(180., color(0x080c18), color(0x040710)))
         })
+        .when(!theme.glass, |bar| bar.bg(theme.side))
         .text_color(theme.muted)
         .border_b_1()
         .border_color(if theme.glass {
-            color(0x16213a)
+            color(0x96bcff).opacity(0.12)
         } else {
             theme.outline
         })
@@ -356,7 +374,7 @@ pub fn apply_appearance(_: &Window, _: Appearance) {}
 #[cfg(target_os = "windows")]
 mod windows {
     use super::*;
-    use crate::glass_ui::{color, hover_edge, white};
+    use crate::glass_ui::{color, grad, hover_edge, white};
     use crate::{blocks, mark};
     use gpui::{div, prelude::*, px, FontWeight, Hsla, SharedString, Stateful, WindowControlArea};
 
@@ -494,12 +512,18 @@ mod windows {
             .gap(px(9.))
             .px(px(12.))
             .window_control_area(WindowControlArea::Drag)
-            .child(mark(18., theme))
             .child(
                 div()
-                    .size(px(4.))
+                    .flex()
+                    .flex_none()
+                    .items_center()
+                    .justify_center()
+                    .size(px(24.))
                     .rounded_full()
-                    .bg(color(theme.look.accent_soft)),
+                    .bg(color(0x0c1428))
+                    .border_1()
+                    .border_color(color(0x9ec0ff).opacity(0.25))
+                    .child(mark(18., theme)),
             )
             .child(
                 div()
@@ -512,6 +536,19 @@ mod windows {
                         theme.ink
                     })
                     .child("ZEUS CLIENT"),
+            )
+            .child(
+                div()
+                    .px(px(6.))
+                    .py(px(1.))
+                    .rounded(px(4.))
+                    .bg(color(theme.look.accent).opacity(0.16))
+                    .border_1()
+                    .border_color(color(theme.look.accent_soft).opacity(0.32))
+                    .text_size(px(9.5))
+                    .font_weight(FontWeight::SEMIBOLD)
+                    .text_color(color(theme.look.accent_soft))
+                    .child("OPTIMIZED"),
             );
         Some(
             div()
@@ -524,15 +561,14 @@ mod windows {
                 .when(!window.is_maximized(), |bar| {
                     bar.pt(px(RESIZE_INSET)).px(px(RESIZE_INSET))
                 })
-                .bg(if theme.glass {
-                    color(0x05070e)
-                } else {
-                    theme.side
+                .when(theme.glass, |bar| {
+                    bar.bg(grad(180., color(0x080c18), color(0x040710)))
                 })
+                .when(!theme.glass, |bar| bar.bg(theme.side))
                 .text_color(theme.muted)
                 .border_b_1()
                 .border_color(if theme.glass {
-                    color(0x16213a)
+                    color(0x96bcff).opacity(0.12)
                 } else {
                     theme.outline
                 })

@@ -269,6 +269,38 @@ pub fn glows(shadows: Vec<gpui::BoxShadow>) -> Vec<gpui::BoxShadow> {
     }
 }
 
+/// Top-edge specular rim highlight + deep ambient obsidian elevation shadow.
+pub fn surface_shadow(elevated: bool) -> Vec<gpui::BoxShadow> {
+    let mut shadows = vec![gpui::BoxShadow {
+        color: color(0xc4deff).opacity(if elevated { 0.16 } else { 0.11 }),
+        offset: gpui::point(px(0.), px(1.)),
+        blur_radius: px(0.),
+        spread_radius: px(0.),
+        inset: true,
+    }];
+    if effects().glow {
+        shadows.push(gpui::BoxShadow {
+            color: gpui::black().opacity(if elevated { 0.56 } else { 0.42 }),
+            offset: gpui::point(px(0.), px(if elevated { 16. } else { 10. })),
+            blur_radius: px(if elevated { 36. } else { 24. }),
+            spread_radius: px(-4.),
+            inset: false,
+        });
+    }
+    shadows
+}
+
+/// Focused sapphire or soft accent ambient glow (respects Settings -> Appearance -> Glow).
+pub fn accent_glow(hex: u32, strength: f32) -> Vec<gpui::BoxShadow> {
+    glows(vec![gpui::BoxShadow {
+        color: color(hex).opacity(strength),
+        offset: gpui::point(px(0.), px(0.)),
+        blur_radius: px(12.),
+        spread_radius: px(0.),
+        inset: false,
+    }])
+}
+
 /// White at `a`: the dark look's ink and fills. In light, the ink at `a`, so every part keeps
 /// its weight on the light plates.
 pub fn white(a: f32) -> Hsla {
@@ -532,9 +564,15 @@ pub fn card(id: impl Into<SharedString>, r: f32, t: &Theme) -> Stateful<Div> {
                 .id(id.clone())
                 .relative()
                 .rounded(px(r))
-                .bg(white(0.035))
+                .when(light(), |d| {
+                    d.bg(white(0.035)).border_color(white(edge::REST + 0.03))
+                })
+                .when(!light(), |d| {
+                    d.bg(grad(180., color(0x10182d), color(0x0a1020)))
+                        .border_color(color(0x96bcff).opacity(0.14))
+                        .shadow(surface_shadow(false))
+                })
                 .border_1()
-                .border_color(white(edge::REST + 0.03))
                 .cursor_pointer(),
             id,
         ),
@@ -657,10 +695,21 @@ pub fn row(id: impl Into<SharedString>, current: bool, pr: f32, t: &Theme) -> St
         .rounded(px(radius::ROW))
         .border_1()
         .cursor_pointer();
-    // The one shown: tinted with the accent and outlined in it.
+    // The one shown: tinted with a brushed sapphire wash and specular rim.
     let d = if current {
-        d.bg(color(look().accent).opacity(0.16))
-            .border_color(color(look().accent_soft).opacity(0.55))
+        d.bg(grad(
+            90.,
+            color(look().accent).opacity(0.24),
+            color(look().accent).opacity(0.06),
+        ))
+        .border_color(color(look().accent_soft).opacity(0.42))
+        .shadow(vec![gpui::BoxShadow {
+            color: color(0xc4deff).opacity(0.10),
+            offset: gpui::point(px(0.), px(1.)),
+            blur_radius: px(0.),
+            spread_radius: px(0.),
+            inset: true,
+        }])
     } else {
         d.border_color(gpui::transparent_black()).child(hover_edge(
             &id,
@@ -912,7 +961,12 @@ pub fn menu_row(
 /// card under it.
 pub fn popover(width: f32) -> Div {
     crate::glass::plate(radius::POPOVER)
-        .shadow_lg()
+        .when(!light(), |d| {
+            d.border_1()
+                .border_color(color(0x96bcff).opacity(0.22))
+                .shadow(surface_shadow(true))
+        })
+        .when(light(), |d| d.shadow_lg())
         .w(px(width))
         .p(px(POPOVER_PADDING))
         .flex()
@@ -1017,9 +1071,21 @@ pub fn big_icon(id: impl Into<SharedString>, name: &'static str, t: &Theme) -> S
             .justify_center()
             .size(px(56.))
             .rounded(px(radius::LARGE))
-            .bg(white(fill::BUTTON))
+            .when(light(), |d| {
+                d.bg(white(fill::BUTTON)).border_color(white(edge::REST))
+            })
+            .when(!light(), |d| {
+                d.bg(grad(180., color(0x141f3a), color(0x0c1326)))
+                    .border_color(color(0x96bcff).opacity(0.18))
+                    .shadow(vec![gpui::BoxShadow {
+                        color: color(0xc4deff).opacity(0.10),
+                        offset: gpui::point(px(0.), px(1.)),
+                        blur_radius: px(0.),
+                        spread_radius: px(0.),
+                        inset: true,
+                    }])
+            })
             .border_1()
-            .border_color(white(edge::REST))
             .active(|s| s.bg(white(0.18)))
             .cursor_pointer()
             .child(back_edge(radius::LARGE, 0.05, true))
@@ -1143,9 +1209,21 @@ pub fn quiet_icon(
         .h(px(h))
         .px(px(14.))
         .rounded(px(radius::CONTROL))
-        .bg(white(fill::BUTTON))
+        .when(light(), |d| {
+            d.bg(white(fill::BUTTON)).border_color(white(edge::REST))
+        })
+        .when(!light(), |d| {
+            d.bg(grad(180., color(0x141f3a), color(0x0c1326)))
+                .border_color(color(0x96bcff).opacity(0.18))
+                .shadow(vec![gpui::BoxShadow {
+                    color: color(0xc4deff).opacity(0.10),
+                    offset: gpui::point(px(0.), px(1.)),
+                    blur_radius: px(0.),
+                    spread_radius: px(0.),
+                    inset: true,
+                }])
+        })
         .border_1()
-        .border_color(white(edge::REST))
         .active(|s| s.bg(white(0.18)))
         .cursor_pointer()
         .font_family(horizon_theme::glass::FONT)

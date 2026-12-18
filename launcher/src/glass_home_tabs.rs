@@ -13,6 +13,7 @@ impl Launcher {
     /// Zeus architectural underline workbench tabs under Home's Olympus Launch Dashboard.
     pub(super) fn glass_home_tabs(&mut self, cx: &mut Context<Self>) -> Div {
         let t = self.theme;
+        let accent = self.look.accent;
         let soft = self.look.accent_soft;
         let tabs: Vec<_> = self
             .home_tab_list(cx)
@@ -64,6 +65,13 @@ impl Launcher {
                             FontWeight::MEDIUM
                         })
                         .text_color(white(if on { ink::FULL } else { ink::BODY }))
+                        .when(on, |d| {
+                            d.bg(ui::grad(
+                                0.,
+                                ui::color(accent).opacity(0.18),
+                                gpui::transparent_black(),
+                            ))
+                        })
                         .when(!on, |d| {
                             d.hover(|s| s.text_color(white(ink::FULL)).bg(white(0.03)))
                         })
@@ -76,7 +84,15 @@ impl Launcher {
                                 .px(px(6.))
                                 .py(px(1.))
                                 .rounded(px(4.))
-                                .bg(ui::color(0x121c36))
+                                .bg(ui::color(if on { accent } else { 0x121c36 }).opacity(
+                                    if on { 0.22 } else { 1. },
+                                ))
+                                .border_1()
+                                .border_color(if on {
+                                    ui::color(soft).opacity(0.35)
+                                } else {
+                                    gpui::transparent_black()
+                                })
                                 .text_size(px(11.5))
                                 .text_color(if on {
                                     ui::color(soft)
@@ -93,7 +109,8 @@ impl Launcher {
                                     .left(px(8.))
                                     .right(px(8.))
                                     .h(px(2.))
-                                    .bg(ui::color(soft)),
+                                    .bg(ui::color(soft))
+                                    .shadow(ui::accent_glow(soft, 0.9)),
                             )
                         })
                         .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
@@ -128,10 +145,11 @@ impl Launcher {
             .relative()
             .mt(px(16.))
             .overflow_hidden()
-            .rounded(px(horizon_theme::glass::radius::PANEL))
-            .bg(ui::color(0x0a0f1d))
+            .rounded(px(14.))
+            .bg(ui::grad(180., ui::color(0x0c1326), ui::color(0x080c19)))
             .border_1()
-            .border_color(ui::color(0x1b294a))
+            .border_color(ui::color(0x96bcff).opacity(0.15))
+            .shadow(ui::surface_shadow(true))
             .child(
                 div()
                     .flex()
@@ -140,10 +158,10 @@ impl Launcher {
                     .w_full()
                     .min_w_0()
                     .gap(px(4.))
-                    .px(px(12.))
-                    .bg(ui::color(0x070b16))
+                    .px(px(14.))
+                    .bg(ui::color(0x060a15))
                     .border_b_1()
-                    .border_color(ui::color(0x18243f))
+                    .border_color(ui::color(0x96bcff).opacity(0.11))
                     .children(items),
             )
             .child(

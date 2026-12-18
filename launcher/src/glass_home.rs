@@ -87,34 +87,62 @@ impl Launcher {
             let mut tile = div()
                 .id("home-tile-version")
                 .flex()
-                .flex_col()
                 .flex_1()
                 .min_w_0()
-                .gap(px(4.))
-                .px(px(14.))
-                .py(px(10.))
-                .rounded(px(radius::ROW))
-                .bg(ui::color(0x070b15))
+                .items_center()
+                .gap(px(11.))
+                .px(px(13.))
+                .py(px(11.))
+                .rounded(px(10.))
+                .bg(ui::grad(180., ui::color(0x0d152a), ui::color(0x080d1a)))
                 .border_1()
                 .border_color(if ver_outdated {
                     ui::warn().opacity(0.65)
                 } else {
-                    ui::color(0x1b294a)
+                    ui::color(0x96bcff).opacity(0.14)
                 })
+                .shadow(vec![gpui::BoxShadow {
+                    color: ui::color(0xc4deff).opacity(0.08),
+                    offset: gpui::point(px(0.), px(1.)),
+                    blur_radius: px(0.),
+                    spread_radius: px(0.),
+                    inset: true,
+                }])
                 .hover(|s| {
-                    s.bg(ui::color(0x0d1428))
-                        .border_color(ui::color(soft).opacity(0.5))
+                    s.bg(ui::grad(180., ui::color(0x13203f), ui::color(0x0b1224)))
+                        .border_color(ui::color(soft).opacity(0.55))
                 })
                 .cursor_pointer()
                 .child(
-                    ui::text(10., FontWeight::SEMIBOLD, 1.)
-                        .text_color(ui::color(0x6b82b0))
-                        .child("VERSION"),
+                    div()
+                        .flex()
+                        .flex_none()
+                        .items_center()
+                        .justify_center()
+                        .size(px(32.))
+                        .rounded(px(7.))
+                        .bg(ui::color(accent).opacity(0.14))
+                        .border_1()
+                        .border_color(ui::color(soft).opacity(0.25))
+                        .child(ui::icon("package-01", 16., ui::color(soft))),
                 )
                 .child(
-                    ui::text(13.5, FontWeight::SEMIBOLD, ink::FULL)
-                        .truncate()
-                        .child(ver_label),
+                    div()
+                        .flex()
+                        .flex_col()
+                        .flex_1()
+                        .min_w_0()
+                        .gap(px(2.))
+                        .child(
+                            ui::text(9.5, FontWeight::SEMIBOLD, 1.)
+                                .text_color(ui::color(0x748dc2))
+                                .child("VERSION"),
+                        )
+                        .child(
+                            ui::text(14., FontWeight::SEMIBOLD, ink::FULL)
+                                .truncate()
+                                .child(ver_label),
+                        ),
                 );
             if let Some(inst) = ver_click_inst {
                 tile = tile.on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
@@ -137,30 +165,58 @@ impl Launcher {
             div()
                 .id("home-tile-mods")
                 .flex()
-                .flex_col()
                 .flex_1()
                 .min_w_0()
-                .gap(px(4.))
-                .px(px(14.))
-                .py(px(10.))
-                .rounded(px(radius::ROW))
-                .bg(ui::color(0x070b15))
+                .items_center()
+                .gap(px(11.))
+                .px(px(13.))
+                .py(px(11.))
+                .rounded(px(10.))
+                .bg(ui::grad(180., ui::color(0x0d152a), ui::color(0x080d1a)))
                 .border_1()
-                .border_color(ui::color(0x1b294a))
+                .border_color(ui::color(0x96bcff).opacity(0.14))
+                .shadow(vec![gpui::BoxShadow {
+                    color: ui::color(0xc4deff).opacity(0.08),
+                    offset: gpui::point(px(0.), px(1.)),
+                    blur_radius: px(0.),
+                    spread_radius: px(0.),
+                    inset: true,
+                }])
                 .hover(|s| {
-                    s.bg(ui::color(0x0d1428))
-                        .border_color(ui::color(soft).opacity(0.5))
+                    s.bg(ui::grad(180., ui::color(0x13203f), ui::color(0x0b1224)))
+                        .border_color(ui::color(soft).opacity(0.55))
                 })
                 .cursor_pointer()
                 .child(
-                    ui::text(10., FontWeight::SEMIBOLD, 1.)
-                        .text_color(ui::color(0x6b82b0))
-                        .child("MODS"),
+                    div()
+                        .flex()
+                        .flex_none()
+                        .items_center()
+                        .justify_center()
+                        .size(px(32.))
+                        .rounded(px(7.))
+                        .bg(ui::color(accent).opacity(0.14))
+                        .border_1()
+                        .border_color(ui::color(soft).opacity(0.25))
+                        .child(ui::icon("puzzle", 16., ui::color(soft))),
                 )
                 .child(
-                    ui::tabular(ui::text(13.5, FontWeight::SEMIBOLD, ink::FULL))
-                        .truncate()
-                        .child(mods_value),
+                    div()
+                        .flex()
+                        .flex_col()
+                        .flex_1()
+                        .min_w_0()
+                        .gap(px(2.))
+                        .child(
+                            ui::text(9.5, FontWeight::SEMIBOLD, 1.)
+                                .text_color(ui::color(0x748dc2))
+                                .child("MODS"),
+                        )
+                        .child(
+                            ui::tabular(ui::text(14., FontWeight::SEMIBOLD, ink::FULL))
+                                .truncate()
+                                .child(mods_value),
+                        ),
                 )
                 .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
                     this.home_tab = home_tabs::HomeTab::Mods;
@@ -177,31 +233,59 @@ impl Launcher {
         };
         let status_tile = div()
             .flex()
-            .flex_col()
             .flex_1()
             .min_w_0()
-            .gap(px(4.))
-            .px(px(14.))
-            .py(px(10.))
-            .rounded(px(radius::ROW))
-            .bg(ui::color(0x070b15))
+            .items_center()
+            .gap(px(11.))
+            .px(px(13.))
+            .py(px(11.))
+            .rounded(px(10.))
+            .bg(ui::grad(180., ui::color(0x0d152a), ui::color(0x080d1a)))
             .border_1()
-            .border_color(ui::color(0x1b294a))
+            .border_color(ui::color(0x96bcff).opacity(0.14))
+            .shadow(vec![gpui::BoxShadow {
+                color: ui::color(0xc4deff).opacity(0.08),
+                offset: gpui::point(px(0.), px(1.)),
+                blur_radius: px(0.),
+                spread_radius: px(0.),
+                inset: true,
+            }])
             .child(
-                ui::text(10., FontWeight::SEMIBOLD, 1.)
-                    .text_color(ui::color(0x6b82b0))
-                    .child("STATUS"),
+                div()
+                    .flex()
+                    .flex_none()
+                    .items_center()
+                    .justify_center()
+                    .size(px(32.))
+                    .rounded(px(7.))
+                    .bg(ui::color(accent).opacity(0.14))
+                    .border_1()
+                    .border_color(ui::color(soft).opacity(0.25))
+                    .child(ui::icon("flash", 16., ui::color(soft))),
             )
             .child(
                 div()
                     .flex()
-                    .items_center()
-                    .gap(px(7.))
-                    .child(ui::dot(status_tone))
+                    .flex_col()
+                    .flex_1()
+                    .min_w_0()
+                    .gap(px(2.))
                     .child(
-                        ui::text(13.5, FontWeight::SEMIBOLD, ink::FULL)
-                            .truncate()
-                            .child(status_label),
+                        ui::text(9.5, FontWeight::SEMIBOLD, 1.)
+                            .text_color(ui::color(0x748dc2))
+                            .child("STATUS"),
+                    )
+                    .child(
+                        div()
+                            .flex()
+                            .items_center()
+                            .gap(px(7.))
+                            .child(ui::dot(status_tone))
+                            .child(
+                                ui::text(14., FontWeight::SEMIBOLD, ink::FULL)
+                                    .truncate()
+                                    .child(status_label),
+                            ),
                     ),
             );
 
@@ -228,29 +312,59 @@ impl Launcher {
             .children(self.folder_group(java.is_none(), cx))
             .children(edit_btn);
 
+        let watermark = self.horizon_mark(210.);
+        let whats_new_el = self.whats_new_link(cx);
+        let title_el = self.home_title(cx);
+        let status_el = self.played_text(cx);
+
         let spotlight_card = div()
+            .relative()
             .flex()
             .flex_col()
             .flex_1()
             .min_w_0()
-            .rounded(px(radius::PANEL))
+            .rounded(px(14.))
             .overflow_hidden()
-            .bg(ui::grad(135., ui::color(0x0c1326), ui::color(0x090e1c)))
+            .bg(ui::grad(135., ui::color(0x121e3f), ui::color(0x080d1c)))
             .border_1()
-            .border_color(ui::color(0x233764))
+            .border_color(ui::color(0x96bcff).opacity(0.20))
+            .shadow(ui::surface_shadow(true))
             .child(
                 div()
-                    .w_full()
-                    .h(px(2.))
-                    .bg(ui::grad(90., ui::color(accent), ui::color(0x9ec4ff))),
+                    .absolute()
+                    .top_0()
+                    .left_0()
+                    .w(px(340.))
+                    .h(px(160.))
+                    .bg(ui::grad(
+                        135.,
+                        ui::color(accent).opacity(0.20),
+                        gpui::transparent_black(),
+                    )),
             )
             .child(
                 div()
+                    .absolute()
+                    .right(px(-20.))
+                    .bottom(px(-28.))
+                    .opacity(0.075)
+                    .child(watermark),
+            )
+            .child(
+                div()
+                    .relative()
+                    .w_full()
+                    .h(px(2.))
+                    .bg(ui::grad(90., ui::color(accent), ui::color(0xc2dcff))),
+            )
+            .child(
+                div()
+                    .relative()
                     .flex()
                     .flex_col()
                     .gap(px(16.))
                     .min_w_0()
-                    .p(px(22.))
+                    .p(px(24.))
                     .child(
                         div()
                             .flex()
@@ -258,30 +372,51 @@ impl Launcher {
                             .gap(px(8.))
                             .child(
                                 div()
-                                    .px(px(8.))
-                                    .py(px(3.))
-                                    .rounded(px(4.))
-                                    .bg(ui::color(accent).opacity(0.18))
+                                    .flex()
+                                    .items_center()
+                                    .gap(px(5.))
+                                    .px(px(9.))
+                                    .py(px(3.5))
+                                    .rounded(px(5.))
+                                    .bg(ui::color(accent).opacity(0.20))
                                     .border_1()
-                                    .border_color(ui::color(soft).opacity(0.35))
+                                    .border_color(ui::color(soft).opacity(0.38))
+                                    .child(ui::icon("flash", 11., ui::color(soft)))
                                     .child(
                                         ui::text(10.5, FontWeight::SEMIBOLD, 1.)
                                             .text_color(ui::color(soft))
                                             .child(edition_badge),
                                     ),
                             )
+                            .child(
+                                div()
+                                    .flex()
+                                    .items_center()
+                                    .gap(px(6.))
+                                    .px(px(9.))
+                                    .py(px(3.5))
+                                    .rounded(px(5.))
+                                    .bg(ui::color(0x060a15).opacity(0.8))
+                                    .border_1()
+                                    .border_color(ui::color(0x96bcff).opacity(0.14))
+                                    .child(ui::dot(status_tone))
+                                    .child(
+                                        ui::text(10.5, FontWeight::MEDIUM, ink::STRONG)
+                                            .child(status_label),
+                                    ),
+                            )
                             .child(div().flex_1())
-                            .children(self.whats_new_link(cx)),
+                            .children(whats_new_el),
                     )
                     .child(motion::enter(
                         ElementId::named_usize("home-title", self.switches),
                         1,
-                        self.home_title(cx),
+                        title_el,
                     ))
                     .child(motion::enter(
                         ElementId::named_usize("home-status", self.switches),
                         2,
-                        self.played_text(cx),
+                        status_el,
                     ))
                     .child(
                         div()
@@ -311,12 +446,19 @@ impl Launcher {
                     .h(px(38.))
                     .px(px(10.))
                     .rounded(px(radius::ROW))
-                    .bg(ui::color(0x0f162a))
+                    .bg(ui::grad(180., ui::color(0x141f3c), ui::color(0x0c1326)))
                     .border_1()
-                    .border_color(ui::color(0x1e2e52))
+                    .border_color(ui::color(0x96bcff).opacity(0.15))
+                    .shadow(vec![gpui::BoxShadow {
+                        color: ui::color(0xc4deff).opacity(0.08),
+                        offset: gpui::point(px(0.), px(1.)),
+                        blur_radius: px(0.),
+                        spread_radius: px(0.),
+                        inset: true,
+                    }])
                     .hover(|s| {
-                        s.bg(ui::color(0x14203d))
-                            .border_color(ui::color(soft).opacity(0.45))
+                        s.bg(ui::grad(180., ui::color(0x1a284c), ui::color(0x101933)))
+                            .border_color(ui::color(soft).opacity(0.55))
                     })
                     .cursor_pointer()
                     .child(ui::icon(icon, 15., ui::color(soft)))
@@ -381,10 +523,11 @@ impl Launcher {
             .gap(px(16.))
             .when(side_by_side, |d| d.flex_none().w(px(310.)))
             .when(!side_by_side, |d| d.w_full())
-            .rounded(px(radius::PANEL))
-            .bg(ui::color(0x0a0f1d))
+            .rounded(px(14.))
+            .bg(ui::grad(180., ui::color(0x0e1529), ui::color(0x080d1a)))
             .border_1()
-            .border_color(ui::color(0x1b294a))
+            .border_color(ui::color(0x96bcff).opacity(0.16))
+            .shadow(ui::surface_shadow(true))
             .p(px(20.))
             .child(
                 div()
@@ -392,13 +535,20 @@ impl Launcher {
                     .flex_col()
                     .gap(px(10.))
                     .child(
-                        ui::text(10.5, FontWeight::SEMIBOLD, 1.)
-                            .text_color(ui::color(soft))
-                            .child("JOIN A FRIEND"),
+                        div()
+                            .flex()
+                            .items_center()
+                            .gap(px(7.))
+                            .child(ui::icon("user-add-01", 13.5, ui::color(soft)))
+                            .child(
+                                ui::text(10.5, FontWeight::SEMIBOLD, 1.)
+                                    .text_color(ui::color(soft))
+                                    .child("JOIN A FRIEND"),
+                            ),
                     )
                     .child(self.glass_join_friend(tag, false, cx)),
             )
-            .child(div().h(px(1.)).w_full().bg(ui::color(0x18243f)))
+            .child(div().h(px(1.)).w_full().bg(ui::color(0x96bcff).opacity(0.10)))
             .child(
                 div()
                     .flex()
@@ -406,7 +556,7 @@ impl Launcher {
                     .gap(px(10.))
                     .child(
                         ui::text(10.5, FontWeight::SEMIBOLD, 1.)
-                            .text_color(ui::color(0x6b82b0))
+                            .text_color(ui::color(0x748dc2))
                             .child("QUICK ACTIONS"),
                     )
                     .child(quick_grid),
@@ -454,9 +604,9 @@ impl Launcher {
             .gap(px(2.))
             .p(px(3.))
             .rounded(px(radius::ROW))
-            .bg(ui::color(0x0b101f))
+            .bg(ui::color(0x050812))
             .border_1()
-            .border_color(ui::color(0x1a2744));
+            .border_color(ui::color(0x96bcff).opacity(0.14));
         for (i, (label, tip_key, mark)) in [
             ("Zeus", "Zeus Client: your Zeus Client instances", zeus_mark),
             ("Java", "Java Edition: your Java instances", grass_mark),
@@ -476,11 +626,24 @@ impl Launcher {
                 .rounded(px(radius::CONTROL))
                 .border_1()
                 .border_color(if on {
-                    ui::color(soft).opacity(0.45)
+                    ui::color(soft).opacity(0.55)
                 } else {
                     gpui::transparent_black()
                 })
-                .when(on, |d| d.bg(ui::color(accent).opacity(0.22)))
+                .when(on, |d| {
+                    d.bg(ui::grad(
+                        180.,
+                        ui::color(accent).opacity(0.32),
+                        ui::color(accent).opacity(0.14),
+                    ))
+                    .shadow(vec![gpui::BoxShadow {
+                        color: ui::color(0xc4deff).opacity(0.14),
+                        offset: gpui::point(px(0.), px(1.)),
+                        blur_radius: px(0.),
+                        spread_radius: px(0.),
+                        inset: true,
+                    }])
+                })
                 .when(!on, |d| {
                     d.opacity(0.65)
                         .cursor_pointer()
@@ -636,18 +799,19 @@ impl Launcher {
                     .flex_none()
                     .items_center()
                     .justify_center()
-                    .size(px(62.))
-                    .rounded(px(radius::PANEL))
-                    .bg(ui::color(0x070b15))
+                    .size(px(66.))
+                    .rounded(px(12.))
+                    .bg(ui::grad(180., ui::color(0x131f3d), ui::color(0x080d1a)))
                     .border_1()
-                    .border_color(ui::color(0x233764))
+                    .border_color(ui::color(0x96bcff).opacity(0.28))
+                    .shadow(ui::surface_shadow(false))
                     .cursor_pointer()
                     .hover(|s| s.opacity(0.85))
                     .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
                         this.open_instance_sheet(edit.clone(), glass_sheet::SheetTab::General);
                         cx.notify();
                     }))
-                    .child(self.glass_instance_icon(&instance, 52.)),
+                    .child(self.glass_instance_icon(&instance, 54.)),
                 &self.theme,
             ))
             .child(
@@ -659,8 +823,8 @@ impl Launcher {
                     .truncate()
                     .font_family(horizon_theme::glass::DISPLAY_FONT)
                     .font_weight(FontWeight::SEMIBOLD)
-                    .text_size(px(34.))
-                    .line_height(px(38.))
+                    .text_size(px(38.))
+                    .line_height(px(42.))
                     .text_color(white(ink::FULL))
                     // A long name is cut at the header's width: the whole of it on hover.
                     .when(cut, |d| d.tooltip(ui::tip(instance.name.clone())))
@@ -700,19 +864,39 @@ impl Launcher {
             (None, None) => String::new(),
         };
         let _ = (cx, &self.links);
-        // Clean personal playtime line without Horizon's SMP telemetry clutter.
+        let soft = self.look.accent_soft;
         let developer = self
             .selected_instance()
             .and_then(|i| self.version_of(i))
             .and_then(|tag| {
                 horizon_launcher::developer_install::instance_status(tag, backend::is_prepared(tag))
             });
-        ui::tabular(ui::text(14., FontWeight::NORMAL, ink::BODY))
+        div()
             .flex()
-            .flex_wrap()
-            .gap(px(6.))
-            .child(line)
-            .children(developer.map(|status| div().w_full().text_color(ui::warn()).child(status)))
+            .flex_col()
+            .gap(px(8.))
+            .child(
+                div()
+                    .self_start()
+                    .flex()
+                    .items_center()
+                    .gap(px(8.))
+                    .px(px(11.))
+                    .py(px(5.))
+                    .rounded(px(radius::CONTROL))
+                    .bg(ui::color(0x050914).opacity(0.82))
+                    .border_1()
+                    .border_color(ui::color(0x96bcff).opacity(0.12))
+                    .child(ui::icon("clock", 13., ui::color(soft)))
+                    .child(
+                        ui::tabular(ui::text(13., FontWeight::NORMAL, ink::BODY)).child(line),
+                    ),
+            )
+            .children(developer.map(|status| {
+                ui::text(13., FontWeight::MEDIUM, 1.)
+                    .text_color(ui::warn())
+                    .child(status)
+            }))
     }
 
     /// Play and its ⋯ menu (`PlayGroup`): Stop while the game runs, Update when the launcher's
@@ -942,9 +1126,9 @@ impl Launcher {
             // At least the mockup's width, wider when the label needs it ("Prepare & play",
             // "Sign in to play", a long translation).
             .min_w(px(if self.window_width >= WIDE {
-                200.
+                232.
             } else {
-                160.
+                172.
             }))
             .h(px(TALL))
             .overflow_hidden()
@@ -1142,20 +1326,19 @@ impl Launcher {
                     ui::accent2()
                 };
                 base.bg(ui::grad(135., accent, ui::color(far)))
-                    .border_color(ui::color(0xa8c8ff).opacity(0.32))
+                    .border_color(ui::color(0xc2dcff).opacity(0.42))
                     .shadow(ui::glows(vec![
-                        // The site's primary: a light line along the top edge, a glow under it.
                         gpui::BoxShadow {
-                            color: white(0.22),
+                            color: white(0.35),
                             offset: gpui::point(px(0.), px(1.)),
                             blur_radius: px(0.),
                             spread_radius: px(0.),
                             inset: true,
                         },
                         gpui::BoxShadow {
-                            color: accent.opacity(0.7),
-                            offset: gpui::point(px(0.), px(6.)),
-                            blur_radius: px(22.),
+                            color: accent.opacity(0.78),
+                            offset: gpui::point(px(0.), px(8.)),
+                            blur_radius: px(28.),
                             spread_radius: px(-8.),
                             inset: false,
                         },
@@ -1165,6 +1348,15 @@ impl Launcher {
                         main.rounded(px(radius::LARGE)),
                         on_accent,
                     ))
+                    .child(
+                        div()
+                            .absolute()
+                            .right(px(52.))
+                            .top(px(14.))
+                            .bottom(px(14.))
+                            .w(px(1.))
+                            .bg(white(0.22)),
+                    )
                     .child(ui::sheen(&SharedString::from("play")))
             }
         };
@@ -1664,12 +1856,12 @@ impl Launcher {
             .pl(px(48.))
             .pr(px(pr))
             .rounded(px(radius::LARGE))
-            .bg(white(if focused { 0.09 } else { 0.06 }))
+            .bg(ui::color(if focused { 0x091022 } else { 0x050914 }))
             .border_1()
             .border_color(if focused {
-                ui::color(ui::look().accent_soft).opacity(0.7)
+                ui::color(ui::look().accent_soft).opacity(0.75)
             } else {
-                white(ui::edge::REST)
+                ui::color(0x96bcff).opacity(0.15)
             })
             .relative()
             .child(ui::back_edge(radius::LARGE, 0., true))

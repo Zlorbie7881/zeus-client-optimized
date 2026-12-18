@@ -1553,34 +1553,62 @@ impl Launcher {
         self.load_packs();
 
         let header = div()
+            .relative()
+            .overflow_hidden()
             .flex()
             .flex_col()
             .flex_none()
             .items_center()
-            .gap(px(8.))
-            .py(px(14.))
+            .gap(px(9.))
+            .py(px(16.))
             .px(px(14.))
-            .bg(ui::color(0x050811))
-            .border_b_1()
-            .border_color(ui::color(0x16213a))
-            .child(crate::widgets::full_logo(58., true))
+            .bg(ui::grad(180., ui::color(0x080d1c), ui::color(0x050812)))
             .child(
                 div()
+                    .absolute()
+                    .top(px(-20.))
+                    .left(px(26.))
+                    .right(px(26.))
+                    .h(px(92.))
+                    .rounded_full()
+                    .bg(ui::grad(
+                        180.,
+                        ui::color(accent).opacity(0.24),
+                        gpui::transparent_black(),
+                    )),
+            )
+            .child(crate::widgets::full_logo(64., true).relative())
+            .child(
+                div()
+                    .relative()
                     .flex()
                     .items_center()
                     .gap(px(6.))
-                    .px(px(8.))
-                    .py(px(2.))
-                    .rounded(px(4.))
+                    .px(px(9.))
+                    .py(px(2.5))
+                    .rounded(px(5.))
                     .bg(ui::color(0x0b1224))
                     .border_1()
-                    .border_color(ui::color(0x1c2b4f))
-                    .child(ui::dot(Tone::Accent(soft)))
+                    .border_color(ui::color(0x96bcff).opacity(0.22))
+                    .child(ui::dot(Tone::Accent(soft)).shadow(ui::accent_glow(soft, 0.7)))
                     .child(
                         ui::tabular(ui::text(10.5, FontWeight::SEMIBOLD, 1.))
-                            .text_color(ui::color(0x88a5de))
+                            .text_color(ui::color(0x95b2eb))
                             .child(format!("ZEUS v{}", backend::VERSION)),
                     ),
+            )
+            .child(
+                div()
+                    .absolute()
+                    .bottom_0()
+                    .left_0()
+                    .right_0()
+                    .h(px(1.))
+                    .bg(ui::grad(
+                        90.,
+                        ui::color(0x16213a),
+                        ui::color(soft).opacity(0.35),
+                    )),
             );
 
         let nav_button = |id: SharedString, icon: &'static str, name: SharedString, active: bool| {
@@ -1599,12 +1627,24 @@ impl Launcher {
                         .rounded(px(radius::CONTROL))
                         .border_1()
                         .border_color(if active {
-                            ui::color(soft).opacity(0.35)
+                            ui::color(soft).opacity(0.4)
                         } else {
                             gpui::transparent_black()
                         })
                         .when(active, |d| {
-                            d.bg(ui::color(accent).opacity(0.16)).child(
+                            d.bg(ui::grad(
+                                90.,
+                                ui::color(accent).opacity(0.24),
+                                ui::color(accent).opacity(0.05),
+                            ))
+                            .shadow(vec![gpui::BoxShadow {
+                                color: ui::color(0xc4deff).opacity(0.10),
+                                offset: gpui::point(px(0.), px(1.)),
+                                blur_radius: px(0.),
+                                spread_radius: px(0.),
+                                inset: true,
+                            }])
+                            .child(
                                 div()
                                     .absolute()
                                     .left(px(1.))
@@ -1612,7 +1652,8 @@ impl Launcher {
                                     .bottom(px(7.))
                                     .w(px(3.))
                                     .rounded(px(2.))
-                                    .bg(ui::color(soft)),
+                                    .bg(ui::color(soft))
+                                    .shadow(ui::accent_glow(soft, 0.85)),
                             )
                         })
                         .cursor_pointer()
@@ -1845,16 +1886,32 @@ impl Launcher {
                 .h(px(46.))
                 .px(px(10.))
                 .rounded(px(radius::ROW))
-                .bg(ui::color(if open { 0x131d38 } else { 0x0c1222 }))
+                .bg(ui::grad(
+                    180.,
+                    ui::color(if open { 0x152242 } else { 0x111b34 }),
+                    ui::color(0x0a1020),
+                ))
                 .border_1()
-                .border_color(ui::color(if open { 0x355091 } else { 0x1c2b4f }))
-                .hover(|s| s.bg(ui::color(0x111a31)))
+                .border_color(ui::color(if open { 0x4567b5 } else { 0x96bcff }).opacity(if open {
+                    0.55
+                } else {
+                    0.16
+                }))
+                .shadow(ui::surface_shadow(false))
+                .hover(|s| s.border_color(ui::color(0x96bcff).opacity(0.32)))
                 .cursor_pointer()
                 .child(
-                    div().size(px(28.)).rounded(px(6.)).overflow_hidden().child(
-                        self.profile_heads
-                            .draw(face.as_deref(), 28., self.scale, &t),
-                    ),
+                    div()
+                        .size(px(28.))
+                        .rounded(px(6.))
+                        .overflow_hidden()
+                        .when(face.is_some(), |d| {
+                            d.border_1().border_color(ui::live().opacity(0.55))
+                        })
+                        .child(
+                            self.profile_heads
+                                .draw(face.as_deref(), 28., self.scale, &t),
+                        ),
                 )
                 .child(
                     div()
@@ -1912,10 +1969,21 @@ impl Launcher {
                     .h(px(36.))
                     .px(px(10.))
                     .rounded(px(radius::CONTROL))
-                    .bg(ui::color(accent).opacity(0.18))
+                    .bg(ui::grad(
+                        180.,
+                        ui::color(accent).opacity(0.28),
+                        ui::color(accent).opacity(0.14),
+                    ))
                     .border_1()
-                    .border_color(ui::color(soft).opacity(0.4))
-                    .hover(|s| s.bg(ui::color(accent).opacity(0.28)))
+                    .border_color(ui::color(soft).opacity(0.5))
+                    .shadow(vec![gpui::BoxShadow {
+                        color: ui::color(0xc4deff).opacity(0.14),
+                        offset: gpui::point(px(0.), px(1.)),
+                        blur_radius: px(0.),
+                        spread_radius: px(0.),
+                        inset: true,
+                    }])
+                    .hover(|s| s.border_color(ui::color(soft).opacity(0.8)))
                     .cursor_pointer()
                     .child(microsoft::logo(15.))
                     .child(
@@ -1953,9 +2021,16 @@ impl Launcher {
             .flex_none()
             .w(px(ZEUS_SIDEBAR))
             .h_full()
-            .bg(ui::color(0x070a13))
+            .bg(ui::grad(180., ui::color(0x090e1d), ui::color(0x050811)))
             .border_r_1()
-            .border_color(ui::color(0x18243f))
+            .border_color(ui::color(0x96bcff).opacity(0.12))
+            .shadow(ui::glows(vec![gpui::BoxShadow {
+                color: gpui::black().opacity(0.45),
+                offset: gpui::point(px(6.), px(0.)),
+                blur_radius: px(24.),
+                spread_radius: px(-4.),
+                inset: false,
+            }]))
             .occlude()
             .child(header)
             .child(nav)
@@ -1969,14 +2044,14 @@ impl Launcher {
         let t = self.theme;
         let soft = self.look.accent_soft;
         let compact = self.window_width < crate::glass_home::COMPACT;
-        let page_title = match self.page {
-            Page::Play => "HOME",
-            Page::Mods => "MODS",
-            Page::Servers => "SERVERS",
-            Page::Wardrobe => "WARDROBE",
-            Page::Shop => "SHOP",
-            Page::Versions => "VERSIONS",
-            Page::Settings => "SETTINGS",
+        let (page_title, page_icon) = match self.page {
+            Page::Play => ("HOME", "dashboard-square-01"),
+            Page::Mods => ("MODS", "puzzle"),
+            Page::Servers => ("SERVERS", "computer-terminal-01"),
+            Page::Wardrobe => ("WARDROBE", "user"),
+            Page::Shop => ("SHOP", "sparkles"),
+            Page::Versions => ("VERSIONS", "download-04"),
+            Page::Settings => ("SETTINGS", "sliders-horizontal"),
         };
         let sid = SharedString::from("topbar-search");
         let key: &str = if cfg!(target_os = "macos") {
@@ -1998,9 +2073,9 @@ impl Launcher {
                     .when(compact, |d| d.justify_center())
                     .when(!compact, |d| d.px(px(12.)))
                     .rounded(px(radius::CONTROL))
-                    .bg(ui::color(0x0b101f))
+                    .bg(ui::color(0x050812))
                     .border_1()
-                    .border_color(ui::color(0x1a2744))
+                    .border_color(ui::color(0x96bcff).opacity(0.14))
                     .cursor_pointer()
                     .child(ui::hover_edge(&sid, radius::CONTROL, fill::HOVER, true))
                     .child(ui::icon("search-01", 15., white(ink::QUIET)).relative())
@@ -2022,9 +2097,16 @@ impl Launcher {
                                 .h(px(19.))
                                 .px(px(6.))
                                 .rounded(px(4.))
-                                .bg(ui::color(0x070a13))
+                                .bg(ui::color(0x0d1428))
                                 .border_1()
-                                .border_color(ui::color(0x1e2c4e))
+                                .border_color(ui::color(0x96bcff).opacity(0.16))
+                                .shadow(vec![gpui::BoxShadow {
+                                    color: ui::color(0xc4deff).opacity(0.08),
+                                    offset: gpui::point(px(0.), px(1.)),
+                                    blur_radius: px(0.),
+                                    spread_radius: px(0.),
+                                    inset: true,
+                                }])
                                 .child(key.to_string()),
                         )
                     })
@@ -2043,18 +2125,26 @@ impl Launcher {
             .flex_none()
             .items_center()
             .gap(px(14.))
-            .h(px(52.))
+            .h(px(56.))
             .px(px(theme::PAGE_GUTTER))
-            .bg(ui::color(0x070b15))
+            .bg(ui::grad(180., ui::color(0x090e1d), ui::color(0x060a14)))
             .border_b_1()
-            .border_color(ui::color(0x16213a))
+            .border_color(ui::color(0x96bcff).opacity(0.11))
+            .shadow(vec![gpui::BoxShadow {
+                color: ui::color(0xc4deff).opacity(0.07),
+                offset: gpui::point(px(0.), px(1.)),
+                blur_radius: px(0.),
+                spread_radius: px(0.),
+                inset: true,
+            }])
             .child(
                 div()
                     .flex()
                     .flex_none()
                     .items_center()
-                    .gap(px(8.))
-                    .child(ui::dot(Tone::Accent(soft)))
+                    .gap(px(9.))
+                    .child(ui::dot(Tone::Accent(soft)).shadow(ui::accent_glow(soft, 0.8)))
+                    .child(ui::icon(page_icon, 16., ui::color(soft)))
                     .child(
                         div()
                             .font_family(horizon_theme::glass::DISPLAY_FONT)

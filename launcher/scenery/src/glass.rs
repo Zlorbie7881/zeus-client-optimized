@@ -469,8 +469,8 @@ fn paint(bounds: Bounds<Pixels>, kind: Kind, corners: Corners<Pixels>, window: &
     let light = PIECES.with_borrow(|p| p.light);
     if !light {
         let (fill_hex, border_hex) = match kind {
-            Kind::Glass => (0x0b101e, 0x1b294a),
-            Kind::Float => (0x0f162a, 0x283e70),
+            Kind::Glass => (0x0a1020, 0x1e3059),
+            Kind::Float => (0x0e162b, 0x2d4680),
         };
         let quad = gpui::fill(bounds, rgb(fill_hex))
             .corner_radii(corners)
